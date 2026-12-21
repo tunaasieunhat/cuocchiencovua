@@ -4,6 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <meta name="theme-color" content="#2b2333">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
   <title>Build Your City</title>
   <link rel="stylesheet" href="css/style.css">
 </head>
@@ -11,37 +13,78 @@
   <div id="game"></div>
 
   <header id="topbar">
-    <div class="brand">BUILD YOUR CITY <span class="tag">bản xem trước</span></div>
+    <div class="brand">BUILD YOUR CITY</div>
     <div class="stats">
-      <span class="stat" title="Số nhà"><img id="ic-house" alt=""><b id="st-house">0</b></span>
-      <span class="stat" title="Số xe đang chạy"><img id="ic-car" alt=""><b id="st-car">0</b></span>
+      <span class="stat" title="Giờ trong game"><img id="ic-time" class="px" alt=""><b id="v-time">Ngày 1 · 08:00</b></span>
+      <span class="stat" title="Ngân sách thành phố"><img class="px" data-icon="icon_coin" alt=""><b id="v-money">0$</b></span>
+      <span class="stat" title="Số công trình"><img class="px" data-icon="house0" alt=""><b id="v-count">0</b></span>
+      <span class="stat" title="Dân số"><img class="px" data-icon="icon_people" alt=""><b id="v-pop">0</b></span>
+      <span class="stat" id="s-power" title="Điện: đang dùng / công suất"><img class="px" data-icon="icon_bolt" alt=""><b id="v-power">0/0 MW</b></span>
+      <span class="stat" title="Độ hài lòng của dân"><img class="px" data-icon="icon_smile" alt=""><b id="v-happy">0%</b></span>
     </div>
-    <div class="actions">
-      <button id="btn-grid" class="chip on" title="Bật/tắt lưới (G)"><img id="ic-grid" alt=""><span>Lưới</span></button>
+    <div class="controls">
+      <div class="grp" id="speed" title="Tốc độ (Space: dừng/chạy)">
+        <button data-speed="0" aria-label="Dừng">❚❚</button><button data-speed="1">1x</button><button data-speed="2">2x</button><button data-speed="4">4x</button>
+      </div>
+      <div class="grp">
+        <button id="b-new">Mới</button><button id="b-save">Lưu</button><button id="b-load">Tải</button>
+      </div>
+      <div class="grp">
+        <button id="b-grid" class="on" title="Bật/tắt lưới (G)"><img class="px" data-icon="icon_grid" alt="Lưới"></button>
+        <button id="b-sound" title="Âm thanh"><img class="px" alt="Âm thanh"></button>
+        <button id="b-help" title="Giải thích cơ chế (H)">?</button>
+      </div>
     </div>
   </header>
+
+  <aside id="left">
+    <div id="demand" class="panel-frame" title="Nhu cầu">
+      <div class="dbar" id="d-R"><span>Nhà ở</span><div class="track"><i></i></div><b>0%</b></div>
+      <div class="dbar" id="d-C"><span>Cửa hàng</span><div class="track"><i></i></div><b>0%</b></div>
+      <div class="dbar" id="d-I"><span>Công nghiệp</span><div class="track"><i></i></div><b>0%</b></div>
+    </div>
+    <div class="side-btns">
+      <button id="b-report"><img class="px" data-icon="icon_report" alt=""><span>Báo cáo</span></button>
+      <button id="b-mayor"><img class="px" data-icon="icon_mayor" alt=""><span>Thị trưởng</span></button>
+      <button id="b-jams"><img class="px" data-icon="icon_light" alt=""><span>Kẹt xe</span><i class="badge" hidden>0</i></button>
+    </div>
+  </aside>
 
   <div id="zoom">
     <button id="btn-zin" class="chip" aria-label="Phóng to">+</button>
     <button id="btn-zout" class="chip" aria-label="Thu nhỏ">−</button>
   </div>
 
-  <aside id="carinfo" hidden>
-    <div class="row"><b id="car-title"></b><button id="car-close" class="x" aria-label="Đóng">×</button></div>
-    <div id="car-route"></div>
-    <div id="car-meta" class="muted"></div>
+  <aside id="info" class="panel-frame" hidden>
+    <div class="ph"><b id="info-title"></b><button class="x" aria-label="Đóng">×</button></div>
+    <div id="info-body"></div>
   </aside>
 
-  <footer id="bottom">
+  <section id="panel" class="panel-frame" hidden>
+    <div class="ph"><b id="panel-title"></b><button class="x" aria-label="Đóng">×</button></div>
+    <div id="panel-body"></div>
+  </section>
+
+  <div id="toasts"></div>
+
+  <footer id="bottom" class="panel-frame">
+    <div id="submenu" class="panel-frame" hidden></div>
     <div id="hint"></div>
     <nav id="toolbar"></nav>
   </footer>
 
+  <div id="modal" hidden><div class="card panel-frame"></div></div>
+  <div id="tut" class="panel-frame" hidden></div>
+
   <script src="lib/phaser.min.js"></script>
   <script src="src/textures.js"></script>
   <script src="src/astar.js"></script>
-  <script src="src/ui.js"></script>
+  <script src="src/data.js"></script>
+  <script src="src/audio.js"></script>
   <script src="src/main.js"></script>
+  <script src="src/traffic.js"></script>
+  <script src="src/sim.js"></script>
+  <script src="src/ui.js"></script>
   <script>BYC.start();</script>
 </body>
 </html>
