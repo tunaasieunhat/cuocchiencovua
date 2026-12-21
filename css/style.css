@@ -1,0 +1,87 @@
+:root {
+  --ink: #1b1724;
+  --panel: #2b2333;
+  --panel-2: #3a3044;
+  --cream: #f2d0a4;
+  --cream-dim: #b8a28a;
+  --gold: #e8c547;
+  --red: #c8553d;
+  --safe-b: env(safe-area-inset-bottom, 0px);
+  --safe-t: env(safe-area-inset-top, 0px);
+}
+
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: var(--panel); }
+body {
+  font-family: "Trebuchet MS", "Segoe UI", system-ui, sans-serif;
+  color: var(--cream);
+  user-select: none; -webkit-user-select: none;
+  touch-action: none;
+}
+#game { position: fixed; inset: 0; }
+#game canvas { display: block; touch-action: none; }
+img { image-rendering: pixelated; image-rendering: crisp-edges; }
+
+/* panels share a chunky pixel frame */
+#topbar, #bottom, #carinfo, .chip, .tool {
+  border: 2px solid var(--ink);
+  box-shadow: inset 0 0 0 2px var(--panel-2), 0 3px 0 rgba(0,0,0,.35);
+}
+
+#topbar {
+  position: fixed; top: calc(6px + var(--safe-t)); left: 6px; right: 6px;
+  display: flex; align-items: center; gap: 12px;
+  padding: 6px 10px; background: var(--panel);
+}
+.brand { font-weight: 800; letter-spacing: .08em; font-size: 14px; color: var(--gold); white-space: nowrap; }
+.tag { font-size: 10px; letter-spacing: .04em; color: var(--cream-dim); font-weight: 600; margin-left: 4px; text-transform: uppercase; }
+.stats { display: flex; gap: 14px; margin-left: auto; }
+.stat { display: flex; align-items: center; gap: 6px; font-variant-numeric: tabular-nums; }
+.stat img { width: 20px; height: 20px; }
+.stat b { min-width: 2ch; font-size: 15px; }
+.actions { display: flex; gap: 6px; }
+
+.chip {
+  display: inline-flex; align-items: center; gap: 6px;
+  background: var(--panel-2); color: var(--cream);
+  font: inherit; font-weight: 700; font-size: 13px;
+  padding: 5px 10px; cursor: pointer;
+}
+.chip img { width: 16px; height: 16px; }
+.chip.on { background: var(--gold); color: var(--ink); }
+.chip.on img { filter: brightness(.2); }
+.chip:active, .tool:active { transform: translateY(2px); box-shadow: inset 0 0 0 2px var(--panel-2); }
+
+#zoom { position: fixed; right: 6px; top: calc(62px + var(--safe-t)); display: flex; flex-direction: column; gap: 6px; }
+#zoom .chip { width: 38px; height: 38px; justify-content: center; font-size: 20px; padding: 0; }
+
+#carinfo {
+  position: fixed; left: 6px; top: calc(62px + var(--safe-t));
+  background: var(--panel); padding: 8px 10px; min-width: 210px; font-size: 13px; line-height: 1.5;
+}
+#carinfo .row { display: flex; justify-content: space-between; align-items: center; color: var(--gold); }
+.muted { color: var(--cream-dim); font-size: 12px; }
+.x { background: none; border: 0; color: var(--cream); font-size: 20px; cursor: pointer; line-height: 1; padding: 0 2px; }
+
+#bottom {
+  position: fixed; left: 50%; transform: translateX(-50%);
+  bottom: calc(6px + var(--safe-b));
+  background: var(--panel); padding: 6px; max-width: calc(100% - 12px);
+}
+#hint { font-size: 12px; color: var(--cream-dim); text-align: center; padding: 0 4px 6px; }
+#toolbar { display: flex; gap: 6px; justify-content: center; overflow-x: auto; }
+.tool {
+  width: 64px; height: 60px; flex: 0 0 auto;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+  background: var(--panel-2); color: var(--cream); font: inherit; font-size: 12px; font-weight: 700; cursor: pointer;
+}
+.tool img { width: 28px; height: 28px; }
+.tool.active { background: var(--gold); color: var(--ink); box-shadow: inset 0 0 0 2px #f6dd7a, 0 3px 0 rgba(0,0,0,.35); }
+
+@media (max-width: 520px) {
+  .brand .tag { display: none; }
+  .brand { font-size: 12px; }
+  .chip span { display: none; }
+  .tool { width: 58px; height: 54px; font-size: 11px; }
+  #hint { font-size: 11px; }
+}

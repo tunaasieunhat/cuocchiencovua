@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#2b2333">
+  <title>Build Your City</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div id="game"></div>
+
+  <header id="topbar">
+    <div class="brand">BUILD YOUR CITY <span class="tag">bản xem trước</span></div>
+    <div class="stats">
+      <span class="stat" title="Số nhà"><img id="ic-house" alt=""><b id="st-house">0</b></span>
+      <span class="stat" title="Số xe đang chạy"><img id="ic-car" alt=""><b id="st-car">0</b></span>
+    </div>
+    <div class="actions">
+      <button id="btn-grid" class="chip on" title="Bật/tắt lưới (G)"><img id="ic-grid" alt=""><span>Lưới</span></button>
+    </div>
+  </header>
+
+  <div id="zoom">
+    <button id="btn-zin" class="chip" aria-label="Phóng to">+</button>
+    <button id="btn-zout" class="chip" aria-label="Thu nhỏ">−</button>
+  </div>
+
+  <aside id="carinfo" hidden>
+    <div class="row"><b id="car-title"></b><button id="car-close" class="x" aria-label="Đóng">×</button></div>
+    <div id="car-route"></div>
+    <div id="car-meta" class="muted"></div>
+  </aside>
+
+  <footer id="bottom">
+    <div id="hint"></div>
+    <nav id="toolbar"></nav>
+  </footer>
+
+  <script src="lib/phaser.min.js"></script>
+  <script src="src/textures.js"></script>
+  <script src="src/astar.js"></script>
+  <script src="src/ui.js"></script>
+  <script src="src/main.js"></script>
+  <script>BYC.start();</script>
+</body>
+</html>
