@@ -7,6 +7,15 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <title>Build Your City</title>
+  <meta name="claude:search" content="Game xây dựng thành phố 2D pixel art, góc nhìn từ trên xuống. Người chơi làm đường, nhà ở, cửa hàng, mỏ, nhà máy, điện và trạm cứu hỏa, xem xe chạy theo tìm đường A*, chỉnh thuế và tranh cử thị trưởng. Có ngày đêm, đèn giao thông, vòng xuyến và báo cáo thu nhập. A city builder sim game in the style of classic SimCity-like tile games.">
+  <script>
+    // localStorage may be blocked in sandboxed frames: fall back to memory so the game still runs
+    try { localStorage.setItem('byc_probe', '1'); localStorage.removeItem('byc_probe'); }
+    catch (e) {
+      const mem = {};
+      try { Object.defineProperty(window, 'localStorage', { configurable: true, value: { getItem: (k) => (k in mem ? mem[k] : null), setItem: (k, v) => { mem[k] = String(v); }, removeItem: (k) => { delete mem[k]; } } }); } catch (e2) { /* ignore */ }
+    }
+  </script>
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
