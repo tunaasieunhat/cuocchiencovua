@@ -36,7 +36,7 @@
   A.voiceReady = () => { if (A.on && location.protocol !== 'file:') ['victory', 'lose'].forEach((n) => raw(n).catch(() => {})); };
   A.voice = async (n) => {
     if (!A.on || !boot()) return; const t0 = ac.currentTime;
-    try { const b = await raw(n), buf = await new Promise((ok, no) => { const p = ac.decodeAudioData(b.slice(0), ok, no); if (p && p.catch) p.catch(no); }); if (ac.currentTime - t0 > 1.2) return; const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = buf; g.gain.value = n === 'victory' ? 0.85 : 0.75; s.connect(g); g.connect(ac.destination); s.start(); A.said = n; }
+    try { const b = await raw(n), buf = await new Promise((ok, no) => { const p = ac.decodeAudioData(b.slice(0), ok, no); if (p && p.catch) p.catch(no); }); if (ac.currentTime - t0 > 1.2) return; const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = buf; g.gain.value = n === 'victory' ? 0.85 : 0.95; s.connect(g); g.connect(ac.destination); s.start(); A.said = n; }
     catch (e) { if (location.protocol === 'file:') new Audio('music/voice-' + n + '.mp3').play().catch(() => {}); }
   };
   A.play = (n, a) => { if (!A.on) return; try { if (boot() && ac.state !== 'closed') S[n](a); } catch (e) { /* không có âm thanh thì game vẫn chạy */ } };
