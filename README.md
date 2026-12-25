@@ -4,6 +4,8 @@ Game xây dựng thành phố 2D pixel art, góc nhìn từ trên xuống. Viế
 
 **Chơi:** mở `index.html` trong trình duyệt, không cần cài đặt hay build. Muốn chạy qua web server thì dùng `npx serve .`.
 
+**Game thứ hai trong repo:** [Cuộc chiến cờ vua](co-vua/README.md), cờ vua 3D với quân cờ là nhân vật anime. Mở `co-vua/index.html` để chơi.
+
 ## Tính năng
 - **Bản đồ** 64×64: bật/tắt lưới, kéo để di chuyển, cuộn chuột hoặc chụm 2 ngón để zoom.
 - **Công cụ:** Đường, Nhà ở, Cửa hàng, Công nghiệp (Nhà máy, Mỏ sắt, Mỏ đá), Dịch vụ (Nhà máy điện, Điện mặt trời, Trạm cứu hỏa, Công viên), Giao thông (Vòng xuyến, Đèn giao thông), Phá dỡ, Hoàn tác/Làm lại.
