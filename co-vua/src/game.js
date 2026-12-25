@@ -10,8 +10,13 @@
   G.start = (o) => {
     token++; A.afterFinale(); St.shotEnd(); St.speed = 1; St.skip = false; C.load(); Object.assign(G, { on: true, over: false, busy: false, sel: -1, to: [], hint: null, log: [], cap: [[], []], combo: [0, 0], mode: o.mode, level: o.level, me: o.me || 0, undos: 3, hints: 3, checks: 0, undone: false, last: null });
     if (o.saved) { const g = o.saved; for (const m of g.moves) { if (!C.legal().includes(m)) break; note(m); C.push(m); } G.undos = g.undos; G.hints = g.hints; G.checks = g.checks || 0; }
-    A.sync(C); HV.ui.enter(); const r = St.rig; G.defaultView(); r.az = r.gaz + (St.reduce ? 0 : 0.7); r.el = r.gel; r.snap = true; r.dirty = true; refresh(); save(); if (!o.saved) HV.ui.toast(o.mode === 'duo' ? 'Phe sáng đi trước' : G.me ? 'Bạn cầm phe tối. Hãy bảo vệ Vua!' : 'Bạn đi trước. Hãy bảo vệ Vua!'); next();
+    A.sync(C); HV.ui.enter(); const r = St.rig; G.defaultView(); r.az = r.gaz + (St.reduce ? 0 : 0.7); r.el = r.gel; r.snap = true; r.dirty = true; refresh(); save(); if (o.saved) return next(); const my = token, ready = () => { HV.ui.toast(o.mode === 'duo' ? 'Phe sáng đi trước' : G.me ? 'Bạn cầm phe tối. Hãy bảo vệ Vua!' : 'Bạn đi trước. Hãy bảo vệ Vua!'); next(); };
+    if (A.quick || St.reduce) return ready(); intro(my).then(() => { if (my === token) { G.busy = false; refresh(); ready(); } });
   };
+  // Màn mở trận: hai Vua đối mặt (VS), rồi quân đáp xuống bàn
+  async function intro(my) {
+    G.busy = true; A.hide(); const ui = HV.ui.intro; ui.start(G); await St.wait(1.75, true); if (my !== token) return; ui.open(); await A.entrance(); if (my !== token) return; St.skip = false; ui.end();
+  }
   G.resume = () => { const g = S.game(); if (g) G.start({ mode: g.mode, level: g.level, me: g.me, saved: g }); };
   G.quit = () => { token++; G.on = false; A.marks({}); };
   const save = () => S.game(G.over ? null : { mode: G.mode, level: G.level, me: G.me, moves: C.moves(), undos: G.undos, hints: G.hints, checks: G.checks });

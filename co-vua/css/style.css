@@ -31,6 +31,7 @@ h1 span{color:var(--gold)}
 #home .big{min-height:62px;font:400 23px/1 var(--big);background:var(--hot);color:#fff}
 .row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}.row button{padding-inline:4px}
 #coins{position:fixed;z-index:6;top:max(12px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));display:flex;align-items:center;gap:7px;height:46px;padding:0 14px 0 9px;background:#fff;border:var(--line);border-radius:14px;font-size:18px;font-variant-numeric:tabular-nums}
+#b-music{position:fixed;z-index:6;top:max(12px,env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left))}#b-music svg{--off:none}#b-music[aria-pressed=false]{color:var(--soft)}#b-music[aria-pressed=false] svg{--off:inline}.off{display:var(--off,none)}
 #coins svg{width:28px;height:28px}#coins.pop{animation:pop .4s}
 
 #hud{position:fixed;inset:0;pointer-events:none;z-index:4}#hud>div{pointer-events:auto}
@@ -65,6 +66,30 @@ h1 span{color:var(--gold)}
 #flash{position:absolute;inset:0;background:#fff;opacity:0}#flash.on{animation:fl .55s both}
 #b-skip{position:fixed;z-index:10;right:max(14px,env(safe-area-inset-right));top:max(14px,env(safe-area-inset-top));min-height:44px}
 
+#vs{position:fixed;inset:0;z-index:6;overflow:hidden;pointer-events:none}
+#vs>div{position:absolute;left:0;right:0;height:56%;display:flex;align-items:flex-end;overflow:hidden}
+#vs .d{top:0;background:#8e1432;clip-path:polygon(0 0,100% 0,100% 78%,0 100%);animation:fromr .4s cubic-bezier(.2,1,.3,1) both}
+#vs .l{bottom:0;background:#2f8fe8;clip-path:polygon(0 22%,100% 0,100% 100%,0 100%);animation:froml .4s cubic-bezier(.2,1,.3,1) both;justify-content:flex-end}
+#vs>div::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(102deg,rgba(255,255,255,.16) 0 9px,transparent 9px 46px);animation:rush .5s linear infinite}
+#vs .d::before{animation-direction:reverse}
+#vs img{position:relative;height:88%;aspect-ratio:1;object-fit:contain;object-position:bottom;margin:0 2% 0 4%}
+#vs b{position:absolute;font:400 clamp(24px,7vw,54px)/1.2 var(--big);color:#fff;-webkit-text-stroke:8px var(--ink);paint-order:stroke fill;white-space:nowrap}#vs .l b{left:6%;bottom:13%}#vs .d b{right:6%;top:17%}
+#vs.flip .d{top:auto;bottom:0;clip-path:polygon(0 22%,100% 0,100% 100%,0 100%);justify-content:flex-end}#vs.flip .l{bottom:auto;top:0;clip-path:polygon(0 0,100% 0,100% 78%,0 100%);justify-content:flex-start}#vs.flip .d b{right:auto;left:6%;top:auto;bottom:13%}#vs.flip .l b{left:auto;right:6%;bottom:auto;top:17%}
+#vs strong{position:absolute;left:50%;top:50%;font:400 clamp(76px,22vw,170px)/1 var(--big);color:var(--gold);-webkit-text-stroke:14px var(--ink);paint-order:stroke fill;transform:translate(-50%,-50%) rotate(-7deg);animation:vs .35s .36s both cubic-bezier(.2,1.4,.4,1)}
+#vs.out .d,#vs.flip.out .l{animation:none;transform:translateY(-101%);transition:transform .36s ease-in}#vs.out .l,#vs.flip.out .d{animation:none;transform:translateY(101%);transition:transform .36s ease-in}#vs.out strong{animation:none;opacity:0;transform:translate(-50%,-50%) scale(2.4);transition:.25s}
+.endv #hud,.endv #coins{opacity:0;pointer-events:none}.endv #hud>div{pointer-events:none}
+#endw{position:fixed;inset:0;z-index:15;overflow:hidden;display:grid;place-content:center;justify-items:center;text-align:center;cursor:pointer;animation:fadein .3s both}
+#endw.win{background:rgba(24,60,140,.34)}#endw.lose{background:linear-gradient(rgba(16,20,48,.82),rgba(38,48,92,.6))}
+#endw h2{position:relative;margin:0;white-space:nowrap;font:400 min(13.4vw,150px)/1.1 var(--big);-webkit-text-stroke:min(2.8vw,24px) var(--ink);paint-order:stroke fill}#endw.lose h2{font-size:min(25vw,190px)}
+#endw h2 span{display:inline-block}#endw.win h2{color:var(--gold)}#endw.lose h2{color:#a9b8dc}
+#endw p{position:relative;font:400 clamp(20px,5vw,34px)/1.3 var(--big);color:#fff;-webkit-text-stroke:7px var(--ink);paint-order:stroke fill}
+#endw.win h2 span{animation:slamin .34s calc(.14s + var(--i)*.045s) both cubic-bezier(.2,1.3,.4,1),bob 1.1s calc(1s + var(--i)*.07s) infinite ease-in-out}
+#endw.lose h2 span{animation:sink 1s calc(.25s + var(--i)*.2s) both cubic-bezier(.3,1.2,.5,1)}
+#endw .rays{position:absolute;left:50%;top:50%;width:240vmax;height:240vmax;margin:-120vmax;background:repeating-conic-gradient(rgba(255,214,84,.55) 0 7deg,transparent 7deg 18deg);-webkit-mask:radial-gradient(circle,#000 8%,transparent 46%);mask:radial-gradient(circle,#000 8%,transparent 46%);animation:turn 26s linear infinite}#endw.lose .rays{display:none}
+#endw .fall{position:absolute;inset:0}#endw .fall i{position:absolute;top:-8%}
+#endw.win .fall i{width:12px;height:18px;background:var(--c);border:2px solid var(--ink);animation:conf 2.4s calc(.45s + var(--d)*.7s) both linear}
+#endw.lose .fall i{width:2px;height:17vh;background:rgba(190,208,255,.42);animation:rain .75s calc(var(--d)*-.75s) infinite linear}
+
 #veil{position:fixed;inset:0;z-index:20;display:flex;align-items:flex-end;justify-content:center;background:rgba(20,14,44,.5)}
 #veil.clear{background:none;pointer-events:none}
 #sheet{pointer-events:auto;width:min(560px,100%);max-height:88%;display:flex;flex-direction:column;background:#fff;border:var(--line);border-bottom:0;border-radius:22px 22px 0 0;animation:up .25s both}
@@ -91,6 +116,17 @@ h1 span{color:var(--gold)}
 .log{display:grid;grid-template-columns:auto 1fr 1fr;gap:4px 16px;font-variant-numeric:tabular-nums}.log span{color:var(--soft)}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}.two>:last-child:nth-child(odd){grid-column:span 2}
 
+@keyframes froml{from{transform:translateX(-101%)}}
+@keyframes fromr{from{transform:translateX(101%)}}
+@keyframes rush{to{background-position:47px 0}}
+@keyframes vs{from{opacity:0;transform:translate(-50%,-50%) scale(3.4) rotate(12deg)}}
+@keyframes fadein{from{opacity:0}}
+@keyframes slamin{from{opacity:0;transform:scale(3.4) rotate(-14deg)}}
+@keyframes bob{50%{transform:translateY(-7%)}}
+@keyframes sink{0%{opacity:0;transform:translateY(-150%) rotate(0)}70%{opacity:1}100%{transform:translateY(calc(var(--i)*3%)) rotate(calc(var(--i)*4deg - 5deg))}}
+@keyframes turn{to{transform:rotate(1turn)}}
+@keyframes conf{to{transform:translateY(118vh) rotate(calc(var(--r) + 540deg))}}
+@keyframes rain{to{transform:translateY(125vh)}}
 @keyframes up{from{transform:translateY(40px);opacity:0}}
 @keyframes pop{40%{transform:scale(1.18)}}
 @keyframes pulse{to{background:#a50f30}}

@@ -62,6 +62,22 @@
   A.ungreet = (h) => { if (!h) return; h.hop = false; if (!h.busy) { h.face('normal'); turn(h, h.facing, 0.16); } };
   A.fear = (h, on) => { if (!h) return; h.fear = on; h.face(on ? 'scare' : 'normal'); };
 
+  // ---------- Mở trận: quân từ trên trời đáp xuống, máy quay lượn một vòng quanh bàn ----------
+  A.hide = () => { A.map.forEach((h) => { h.busy = true; h.root.visible = false; }); };
+  A.entrance = async () => {
+    const r = St.rig, az = r.gaz, el = r.gel, L = [...A.map.values()]; let beat = -1;
+    r.zoom = r.gzoom = 1; const cam = tw(2.5, (k) => { r.az = r.gaz = az - (1 - k) * 2.5; r.el = r.gel = el + (0.42 - el) * (1 - k); r.zoom = r.gzoom = 1 - 0.38 * Math.sin((1 - k) * 1.5708); r.snap = r.dirty = true; }, E.io);
+    const drop = L.map(async (h) => {                     // hai phe đáp xuống từ cánh vào giữa, Vua đáp sau cùng
+      const p = pos(h.sq), c = h.sq & 7, back = h.kind !== 'pawn', king = h.kind === 'king', n = king ? 9.5 : Math.min(c, 7 - c) * 1.6 + (back ? 3.2 : 0) + (h.team === 'd' ? 0.6 : 0);
+      await wait(0.12 + n * 0.115); h.root.visible = true; h.face(king ? 'angry' : 'normal'); const y0 = king ? 7 : 4.5;
+      await tw(king ? 0.36 : 0.3, (k) => { h.root.position.set(p.x, y0 * (1 - k), p.z); h.root.scale.set(1 - 0.18 * (1 - k), 1 + 0.35 * (1 - k), 1 - 0.18 * (1 - k)); }, E.in);
+      if (!St.skip) { if (king) { FX.ring(p, h.style[h.team].glow, 2.2, 0.6); FX.puff(p, 12, St.board.floor, 2); r.shake = 0.12; if (h.team === 'd') sfx('boom'); } else { FX.puff(p, 3, St.board.floor); if (beat !== c) { beat = c; sfx('step'); } } }
+      await tw(0.2, (k) => { const q = Math.sin(k * Math.PI) * (king ? 0.26 : 0.18); h.root.scale.set(1 + q * 0.6, 1 - q, 1 + q * 0.6); }, E.out); h.root.scale.setScalar(1);
+    });
+    await Promise.all([cam, ...drop]); L.forEach((h) => { h.root.visible = true; h.root.position.copy(pos(h.sq)); h.root.scale.setScalar(1); h.face('normal'); h.busy = false; });
+    r.az = r.gaz = az; r.el = r.gel = el; r.zoom = r.gzoom = 1; r.dirty = true;
+  };
+
   // ---------- Di chuyển ----------
   async function travel(h, to, o) {                       // mỗi vai có dáng đi riêng
     const a = h.root.position.clone(), d = a.distanceTo(to), kind = h.kind; o = o || {}; const T0 = (o.d || Math.min(0.62, 0.24 + d * 0.055)) * (kind === 'knight' ? 1.25 : 1), col = h.style[h.team].glow;

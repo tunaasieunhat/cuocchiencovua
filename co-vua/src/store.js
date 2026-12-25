@@ -6,7 +6,7 @@
   const rd = (k) => { try { const v = localStorage.getItem(k); return JSON.parse(v === null ? mem[k] || 'null' : v); } catch (e) { return mem[k] ? JSON.parse(mem[k]) : null; } };
   const wr = (k, v) => { mem[k] = JSON.stringify(v); try { localStorage.setItem(k, mem[k]); } catch (e) { /* bị chặn thì giữ trong bộ nhớ */ } };
   const clean = (d) => { d = d && typeof d === 'object' ? d : {}; return { earned: Math.max(0, Math.floor(+d.earned || 0)), owned: Array.isArray(d.owned) ? d.owned.filter((x) => typeof x === 'string').slice(0, 60) : [], board: String(d.board || 'palace'), style: String(d.style || 'royal'), wins: Math.max(0, +d.wins || 0), games: Math.max(0, +d.games || 0), at: +d.at || 0 }; };
-  S.w = clean(rd('hv_wallet')); S.set = Object.assign({ sound: true, anim: true, badges: true, lite: false, spin: true }, rd('hv_set') || {});
+  S.w = clean(rd('hv_wallet')); S.set = Object.assign({ sound: true, music: true, anim: true, badges: true, lite: false, spin: true }, rd('hv_set') || {});
   const price = (id) => { const [k, i] = id.split(':'), l = k === 'b' ? HV.BOARDS : HV.STYLES, it = l.find((x) => x.id === i); return it ? it.price : 0; };
   S.coins = () => Math.max(0, S.w.earned - [...new Set(S.w.owned)].reduce((a, i) => a + price(i), 0));
   S.has = (k, id) => price(k + ':' + id) === 0 || S.w.owned.includes(k + ':' + id);

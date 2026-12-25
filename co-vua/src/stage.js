@@ -146,9 +146,9 @@
 
   // ---------- Chân dung nhân vật cho giao diện ----------
   let ps, pc, prt; const pcache = {};
-  St.portrait = function (style, team, kind, ex) {
-    const key = [style.id, team, kind, ex].join(); if (pcache[key]) return pcache[key]; const N = 176;
-    if (!ps) { ps = new T.Scene(); const d = new T.DirectionalLight('#fff', 2.05); d.position.set(-2, 4, 5); ps.add(d, new T.HemisphereLight('#fff', '#c9b9c6', 1.1)); pc = new T.PerspectiveCamera(20, 1, 0.1, 30); prt = new T.WebGLRenderTarget(N, N, { samples: 4 }); }
+  St.portrait = function (style, team, kind, ex, size) {
+    const N = size || 176, key = [style.id, team, kind, ex, N].join(); if (pcache[key]) return pcache[key];
+    if (!ps) { ps = new T.Scene(); const d = new T.DirectionalLight('#fff', 2.05); d.position.set(-2, 4, 5); ps.add(d, new T.HemisphereLight('#fff', '#c9b9c6', 1.1)); pc = new T.PerspectiveCamera(20, 1, 0.1, 30); prt = new T.WebGLRenderTarget(N, N, { samples: 4 }); } prt.setSize(N, N);
     const h = new HV.Hero(style, team, kind); h.root.rotation.y = -0.28; h.face(ex || 'normal'); h.base.visible = false; ps.add(h.root);
     const y = kind === 'knight' ? 0.68 : { pawn: 0.62, king: 0.86, queen: 0.79, bishop: 0.78, rook: 0.76 }[kind], z = kind === 'knight' ? 3.3 : { pawn: 2.3, king: 2.9, queen: 2.7, bishop: 2.8, rook: 2.8 }[kind]; pc.position.set(0, y + 0.42, z); pc.lookAt(0, y, 0);
     const cc = new T.Color(), ca = R.getClearAlpha(); R.getClearColor(cc); R.setClearColor(0, 0); R.setRenderTarget(prt); R.clear(); R.render(ps, pc); const buf = new Uint8Array(N * N * 4); R.readRenderTargetPixels(prt, 0, 0, N, N, buf); R.setRenderTarget(null); R.setClearColor(cc, ca); ps.remove(h.root); R.shadowMap.needsUpdate = true;

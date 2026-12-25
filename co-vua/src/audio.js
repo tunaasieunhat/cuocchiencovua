@@ -1,4 +1,4 @@
-/* Âm thanh tạo trực tiếp bằng Web Audio, không dùng file. */
+/* Tiếng hiệu ứng tạo trực tiếp bằng Web Audio. Chỉ hai giọng đọc (voice) là file trong music/. */
 (function () {
   let ac, out, noise; const A = (HV.sfx = { on: true });
   function boot() {
@@ -31,6 +31,13 @@
     lose: () => [440, 392, 349, 262].forEach((f, i) => tone(f, i * 0.24, i === 3 ? 0.9 : 0.3, { w: 'triangle', v: 0.22 })),
     coin: () => { tone(988, 0, 0.08, { w: 'square', v: 0.07 }); tone(1319, 0.07, 0.22, { w: 'square', v: 0.07 }); },
     promote: () => [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, i * 0.07, 0.35, { w: 'triangle', v: 0.2 })),
+  };
+  const vo = {}, raw = (n) => vo[n] || (vo[n] = fetch('music/voice-' + n + '.mp3').then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).catch((e) => { delete vo[n]; throw e; }));
+  A.voiceReady = () => { if (A.on && location.protocol !== 'file:') ['victory', 'lose'].forEach((n) => raw(n).catch(() => {})); };
+  A.voice = async (n) => {
+    if (!A.on || !boot()) return; const t0 = ac.currentTime;
+    try { const b = await raw(n), buf = await new Promise((ok, no) => { const p = ac.decodeAudioData(b.slice(0), ok, no); if (p && p.catch) p.catch(no); }); if (ac.currentTime - t0 > 1.2) return; const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = buf; g.gain.value = n === 'victory' ? 0.85 : 0.75; s.connect(g); g.connect(ac.destination); s.start(); A.said = n; }
+    catch (e) { if (location.protocol === 'file:') new Audio('music/voice-' + n + '.mp3').play().catch(() => {}); }
   };
   A.play = (n, a) => { if (!A.on) return; try { if (boot() && ac.state !== 'closed') S[n](a); } catch (e) { /* không có âm thanh thì game vẫn chạy */ } };
 })();
