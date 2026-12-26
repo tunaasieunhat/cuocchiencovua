@@ -15,7 +15,7 @@
   };
   // Màn mở trận: hai Vua đối mặt (VS), rồi quân đáp xuống bàn
   async function intro(my) {
-    G.busy = true; A.hide(); const ui = HV.ui.intro; ui.start(G); await St.wait(1.75, true); if (my !== token) return; ui.open(); await A.entrance(); if (my !== token) return; St.skip = false; ui.end();
+    G.busy = true; A.hide(); const ui = HV.ui.intro; ui.start(G); await St.wait(1.75, true); if (my !== token) return; ui.open(); await A.entrance(() => my === token); if (my !== token) return; St.skip = false; ui.end();
   }
   G.resume = () => { const g = S.game(); if (g) G.start({ mode: g.mode, level: g.level, me: g.me, saved: g }); };
   G.skins = () => { A.skin = null; if (G.mode === 'net') { A.skin = {}; A.skin[G.me ? 'l' : 'd'] = HV.byId(HV.STYLES, G.foe.style); } };       // đấu online: đối thủ ra trận bằng bộ nhân vật của họ

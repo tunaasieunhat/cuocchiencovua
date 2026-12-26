@@ -64,7 +64,7 @@
   HV.face = function (style, team, kind, ex) {
     const key = [style.id, team, kind, ex].join('|');
     if (cache[key]) return cache[key];
-    const p = style[team], i = HV.KINDS.indexOf(kind) - 1;
+    const p = style[team], i = kind === 'santa' ? 5 : HV.KINDS.indexOf(kind) - 1;
     const t = new T.CanvasTexture(draw({ eye: p.eye[i], hair: p.hair[i], kind, ex }));
     t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4;
     return (cache[key] = new T.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }));

@@ -1,4 +1,4 @@
-/* Tiếng hiệu ứng tạo trực tiếp bằng Web Audio. Chỉ hai giọng đọc (voice) là file trong music/. */
+/* Tiếng hiệu ứng tạo trực tiếp bằng Web Audio. Chỉ ba giọng đọc (voice) là file trong music/. */
 (function () {
   let ac, out, noise; const A = (HV.sfx = { on: true });
   function boot() {
@@ -29,11 +29,16 @@
     crown: () => [0, 0.17, 0.29, 0.37].forEach((t, i) => { tone(2300 - i * 60, t, 0.28, { v: 0.15 / (i + 1), w: 'triangle' }); tone(3450, t, 0.2, { v: 0.07 / (i + 1) }); }),
     win: () => [523, 659, 784, 1047, 784, 1047].forEach((f, i) => { tone(f, i * 0.13, i === 5 ? 0.8 : 0.2, { w: 'triangle', v: 0.26 }); tone(f / 2, i * 0.13, 0.2, { v: 0.16 }); }),
     lose: () => [440, 392, 349, 262].forEach((f, i) => tone(f, i * 0.24, i === 3 ? 0.9 : 0.3, { w: 'triangle', v: 0.22 })),
+    jingle: () => [2093, 2637, 3136].forEach((f, i) => { tone(f, i * 0.05, 0.4, { v: 0.09, w: 'triangle' }); tone(f * 2.01, i * 0.05, 0.22, { v: 0.03 }); }),
+    bells: (sec) => { const n = Math.round((sec || 1) / 0.13); for (let i = 0; i < n; i++) { const v = (i % 4 === 0 ? 0.2 : i % 2 ? 0.07 : 0.12) * Math.min(1, (n - i) / 5); hiss(i * 0.13, 0.09, { type: 'highpass', f: 7600, v, a: 0.004 }); [3520, 4390, 5270].forEach((f, j) => tone(f * (1 + (Math.random() - 0.5) * 0.02), i * 0.13, 0.14 - j * 0.02, { v: v * 0.22, w: 'triangle', a: 0.003 })); } },      // lục lạc
+    pop: () => { tone(300, 0, 0.12, { v: 0.5, to: 900 }); hiss(0, 0.2, { f: 2600, to: 700, v: 0.4 }); [784, 988, 1175, 1568].forEach((f, i) => tone(f, 0.05 + i * 0.045, 0.25, { w: 'triangle', v: 0.13 })); },
+    charge2: () => { tone(200, 0, 0.36, { w: 'triangle', v: 0.28, to: 900, a: 0.2 }); hiss(0, 0.36, { f: 500, to: 5000, v: 0.16, a: 0.25 }); },
+    hoho: () => A.voice('hoho'),
     coin: () => { tone(988, 0, 0.08, { w: 'square', v: 0.07 }); tone(1319, 0.07, 0.22, { w: 'square', v: 0.07 }); },
     promote: () => [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, i * 0.07, 0.35, { w: 'triangle', v: 0.2 })),
   };
   const vo = {}, raw = (n) => vo[n] || (vo[n] = fetch('music/voice-' + n + '.mp3').then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).catch((e) => { delete vo[n]; throw e; }));
-  A.voiceReady = () => { if (A.on && location.protocol !== 'file:') ['victory', 'lose'].forEach((n) => raw(n).catch(() => {})); };
+  A.voiceReady = (l) => { if (A.on && location.protocol !== 'file:') (l || ['victory', 'lose']).forEach((n) => raw(n).catch(() => {})); };
   A.voice = async (n) => {
     if (!A.on || !boot()) return; const t0 = ac.currentTime;
     try { const b = await raw(n), buf = await new Promise((ok, no) => { const p = ac.decodeAudioData(b.slice(0), ok, no); if (p && p.catch) p.catch(no); }); if (ac.currentTime - t0 > 1.2) return; const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = buf; g.gain.value = n === 'victory' ? 0.85 : 0.95; s.connect(g); g.connect(ac.destination); s.start(); A.said = n; }

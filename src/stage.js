@@ -78,15 +78,16 @@
     cam.setViewOffset(St.W, St.H, rig.ox / rig.zoom, rig.oy / rig.zoom, St.W, St.H);
   }
   St.shot = { p: V(0, 5, 10), l: V(0, 0, 0), fov: 32, roll: 0 }; St.shotOn = false;
-  St.cut = (p, l, fov, roll, off) => { St.shotOn = true; St.shot.off = off || null; St.shot.p.set(...p); St.shot.l.set(...l); St.shot.fov = fov || 32; St.shot.roll = roll || 0; };
+  St.near = (n) => { if (cam.near !== n) { cam.near = n; cam.updateProjectionMatrix(); } };      // cắt bỏ đồ trang trí lọt vào sát ống kính
+  St.cut = (p, l, fov, roll, off) => { St.near(0.1); St.shotOn = true; St.shot.off = off || null; St.shot.p.set(...p); St.shot.l.set(...l); St.shot.fov = fov || 32; St.shot.roll = roll || 0; };
   St.fly = (p, l, d, e, o) => { o = o || {}; const s = St.shot; if (!St.shotOn) { s.p.copy(cam.position); const f = V(0, 0, -1).applyQuaternion(cam.quaternion); s.l.copy(cam.position).addScaledVector(f, cam.position.length()); s.fov = cam.fov; s.roll = 0; s.off = null; St.shotOn = true; } const p0 = s.p.clone(), l0 = s.l.clone(), p1 = V(...p), l1 = V(...l), f0 = s.fov, r0 = s.roll; return St.tw(d, (k) => { s.p.lerpVectors(p0, p1, k); s.l.lerpVectors(l0, l1, k); if (o.fov) s.fov = f0 + (o.fov - f0) * k; if (o.roll !== undefined) s.roll = r0 + (o.roll - r0) * k; }, e || E.io, o.real); };
-  St.shotEnd = () => { St.shotOn = false; St.shot.off = null; rig.snap = true; rig.dirty = true; };
+  St.shotEnd = () => { St.near(0.1); St.shotOn = false; St.shot.off = null; rig.snap = true; rig.dirty = true; };
   St.project = (v) => { const p = v.clone().project(cam); return [(p.x + 1) / 2 * St.W, (1 - p.y) / 2 * St.H]; };
   St.ray = (x, y) => { const r = new T.Raycaster(); r.setFromCamera(new T.Vector2((x / St.W) * 2 - 1, 1 - (y / St.H) * 2), cam); return r.ray; };
   // khoảng cách máy quay để nhìn thấy bề ngang w và bề cao h
   St.need = (w, h, fov) => { const t = Math.tan(((fov || 32) * Math.PI) / 360); return Math.max(h / 2 / t, w / 2 / (t * cam.aspect)); };
 
-  // ---------- Hệ hạt: 0 tròn, 1 sao lấp lánh, 2 cánh hoa, 3 mảnh vuông, 4 khói ----------
+  // ---------- Hệ hạt: 0 tròn, 1 sao lấp lánh, 2 cánh hoa, 3 mảnh vuông, 4 khói, 5 bông tuyết, 6 kẹo bạc hà ----------
   class Parts {
     constructor(n) {
       this.n = n; this.i = 0; this.l = []; const g = new T.BufferGeometry(); this.a = { position: new Float32Array(n * 3), aCol: new Float32Array(n * 4), aDat: new Float32Array(n * 3) };
@@ -94,7 +95,7 @@
       const m = new T.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { px: { value: 500 } },
         vertexShader: 'attribute vec4 aCol; attribute vec3 aDat; varying vec4 c; varying vec2 d; uniform float px; void main(){ c=aCol; d=aDat.yz; vec4 p=modelViewMatrix*vec4(position,1.); gl_Position=projectionMatrix*p; gl_PointSize=min(aDat.x*px/-p.z, 240.); }',
         fragmentShader: `varying vec4 c; varying vec2 d; void main(){ vec2 u=gl_PointCoord*2.-1.; float s=sin(d.x),k=cos(d.x); u=vec2(k*u.x-s*u.y,s*u.x+k*u.y); float a=0.; vec3 col=c.rgb; float r=length(u); int t=int(d.y+.5);
-          if(t==0) a=smoothstep(1.,.75,r); else if(t==1){ float q=abs(u.x)*abs(u.y); a=smoothstep(.055,.03,q)*smoothstep(1.,.7,r); col=mix(vec3(1.),col,smoothstep(0.,.55,r)); } else if(t==2){ vec2 e=vec2(u.x*1.9,u.y+u.x*u.x*.9); a=smoothstep(1.,.88,length(e)); col*=mix(1.,.84,step(0.,u.x)); } else if(t==3) a=step(max(abs(u.x),abs(u.y)),.68); else { a=smoothstep(1.,.93,r); col=mix(col,col*.72,smoothstep(.5,.6,length(u-vec2(-.25,-.25))-.35)); }
+          if(t==0) a=smoothstep(1.,.75,r); else if(t==1){ float q=abs(u.x)*abs(u.y); a=smoothstep(.055,.03,q)*smoothstep(1.,.7,r); col=mix(vec3(1.),col,smoothstep(0.,.55,r)); } else if(t==2){ vec2 e=vec2(u.x*1.9,u.y+u.x*u.x*.9); a=smoothstep(1.,.88,length(e)); col*=mix(1.,.84,step(0.,u.x)); } else if(t==3) a=step(max(abs(u.x),abs(u.y)),.68); else if(t==5){ float th=atan(u.y,u.x), q=abs(sin(3.*th))*r, w=abs(cos(3.*th))*r; a=max(smoothstep(.2,.1,q),smoothstep(.09,.03,abs(w+q*1.1-.62))*step(q,.42))*smoothstep(1.,.86,r); } else if(t==6){ a=smoothstep(1.,.88,r); col=mix(vec3(1.),col,smoothstep(-.25,.25,sin(5.*atan(u.y,u.x)+r*4.5))); } else { a=smoothstep(1.,.93,r); col=mix(col,col*.72,smoothstep(.5,.6,length(u-vec2(-.25,-.25))-.35)); }
           if(a*c.a<.02) discard; gl_FragColor=vec4(col,a*c.a); #include <colorspace_fragment>\n }` });
       m.fragmentShader = m.fragmentShader.replace('#include', '\n#include'); this.m = m; this.o = new T.Points(g, m); this.o.frustumCulled = false; this.o.renderOrder = 5;
     }
@@ -111,7 +112,7 @@
   const fx = []; function fxUpdate(dt) { for (const f of fx.slice()) { f.t += dt; const k = Math.min(1, f.t / f.d); f.f(k, dt); if (k >= 1 || St.skip) { fx.splice(fx.indexOf(f), 1); scene.remove(f.o); if (f.done) f.done(); } } if (fx.length) St.wake(100); }
   const run = (o, d, f, done) => { scene.add(o); f(0, 0); fx.push({ o, d, f, t: 0, done }); return o; };
   const basic = (col, o) => new T.MeshBasicMaterial(Object.assign({ color: col, transparent: true, depthWrite: false, side: T.DoubleSide }, o));
-  const FX = (St.fx = {});
+  const FX = (St.fx = { run });
   const R2 = () => Math.random() - 0.5;
   FX.burst = (p, col, n, o) => { o = o || {}; for (let i = 0; i < n; i++) { const a = Math.random() * 6.28, u = Math.random(), v = (o.v || 2.6) * (0.4 + Math.random() * 0.8); St.sparks.add({ x: p.x, y: p.y, z: p.z, vx: Math.cos(a) * v * (1 - u * 0.5), vz: Math.sin(a) * v * (1 - u * 0.5), vy: (u * 1.1 + 0.1) * v, g: o.g === undefined ? 5 : o.g, drag: 1.8, s: (o.s || 0.09) * (0.6 + Math.random() * 0.8), life: (o.life || 0.7) * (0.6 + Math.random() * 0.7), shape: o.shape === undefined ? 1 : o.shape, col: Array.isArray(col) ? col[i % col.length] : col, vr: R2() * 10 }); } };
   FX.puff = (p, n, col, v) => { for (let i = 0; i < n; i++) { const a = (i / n) * 6.28 + Math.random() * 0.4; St.sparks.add({ x: p.x + Math.cos(a) * 0.12, y: p.y + 0.08, z: p.z + Math.sin(a) * 0.12, vx: Math.cos(a) * (v || 1.1), vz: Math.sin(a) * (v || 1.1), vy: 0.3 + Math.random() * 0.4, drag: 3, s: 0.09 + Math.random() * 0.07, s1: 0.02, life: 0.45 + Math.random() * 0.2, shape: 4, col: col || '#ffffff', rot: 0 }); } };
@@ -141,7 +142,7 @@
     if (St.world) scene.remove(St.world.group); const w = (St.world = HV.world.build(b)); scene.add(w.group); St.board = b;
     sun.color.set(b.sun); sun.intensity = b.sunI; hemi.color.set(b.hemi[0]); hemi.groundColor.set(b.hemi[1]); hemi.intensity = b.hemi[2]; R.setClearColor(b.under); St.motes.l.length = 0; for (let i = 0; i < 70; i++) mote(true); St.wake();
   };
-  function mote(any) { const b = St.board, up = b.id === 'volcano' || b.id === 'neon', y = any ? Math.random() * 6 - 0.5 : up ? -0.5 : 6; St.motes.add({ x: R2() * 17, y, z: R2() * 17, vx: b.mote === 'petal' ? 0.35 : 0.05, vy: up ? 0.35 + Math.random() * 0.4 : b.mote === 'spark' ? 0.04 : -0.45 - Math.random() * 0.35, sway: 0.4, s: b.mote === 'petal' ? 0.075 : b.mote === 'snow' ? 0.045 : 0.05, life: 7 + Math.random() * 5, shape: b.mote === 'petal' ? 2 : b.mote === 'snow' ? 0 : 1, col: b.moteC[(Math.random() * b.moteC.length) | 0], vr: b.mote === 'petal' ? 1.2 : 0.3, a: b.mote === 'snow' ? 0.95 : 0.85, fadeIn: 1 }); }
+  function mote(any) { const b = St.board, up = b.id === 'volcano' || b.id === 'neon', y = any ? Math.random() * 6 - 0.5 : up ? -0.5 : 6, fl = Math.random() < 0.4; St.motes.add({ x: R2() * 17, y, z: R2() * 17, vx: b.mote === 'petal' ? 0.35 : 0.05, vy: up ? 0.35 + Math.random() * 0.4 : b.mote === 'spark' ? 0.04 : -0.45 - Math.random() * 0.35, sway: 0.4, s: b.mote === 'petal' ? 0.075 : b.mote === 'snow' ? 0.045 : b.mote === 'flake' ? (fl ? 0.085 : 0.045) : 0.05, life: 7 + Math.random() * 5, shape: b.mote === 'petal' ? 2 : b.mote === 'snow' ? 0 : b.mote === 'flake' ? (fl ? 5 : 0) : 1, col: b.moteC[(Math.random() * b.moteC.length) | 0], vr: b.mote === 'petal' ? 1.2 : 0.3, a: b.mote === 'snow' || b.mote === 'flake' ? 0.95 : 0.85, fadeIn: 1 }); }
   St.hook(() => { if (St.board && !reduce && St.motes.l.length < 80 && Math.random() < 0.5) mote(St.board.mote === 'spark'); });
 
   // ---------- Chân dung nhân vật cho giao diện ----------

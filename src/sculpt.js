@@ -136,5 +136,15 @@ window.HV = window.HV || {};
     return g;
   };
 
-  HV.sculpt = { Sculpt, G, toonMat, inkMat, V, lerp, ramp };
+  /* Kẹo gậy sọc hai màu, đứng thẳng theo +y rồi móc về phía +x */
+  function cane(S, part, a, b, len, w, r, n) {
+    const L = len + Math.PI * r, pt = (t) => { const d = t * L; if (d < len) return [0, d, 0]; const q = (d - len) / r; return [r - Math.cos(q) * r, len + Math.sin(q) * r, 0]; };
+    n = n || 13; for (let i = 0; i < n; i++) S.add(part, G.lock([pt(i / n), pt((i + 0.5) / n), pt((i + 1) / n)], { w, t: w, n: 3, m: 8, prof: () => 1, out: [0, 0, -50] }), i % 2 ? b : a);
+    S.add(part, G.ball(8, 6), a, { p: pt(0), s: w }); S.add(part, G.ball(8, 6), n % 2 ? a : b, { p: pt(1), s: w });
+  }
+  function flake(S, part, col, p, r, glow, rot) {
+    for (let i = 0; i < 6; i++) { S.group(p, rot || [0, 0, 0]); S.group([0, 0, 0], [0, 0, (i * Math.PI) / 3]); S.add(part, G.box(0.1, 1, 0.09), col, { p: [0, r / 2, 0], s: r, glow: glow || 0 }); S.both(part, (s) => S.add(part, G.box(0.08, 0.36, 0.08), col, { p: [s * r * 0.12, r * 0.72, 0], r: [0, 0, -s * 0.8], s: r, glow: glow || 0 })); S.end(); S.end(); }
+  }
+
+  HV.sculpt = { Sculpt, G, toonMat, inkMat, V, lerp, ramp, cane, flake };
 })();

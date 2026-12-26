@@ -64,7 +64,8 @@
 
   // ---------- Mở trận: quân từ trên trời đáp xuống, máy quay lượn một vòng quanh bàn ----------
   A.hide = () => { A.map.forEach((h) => { h.busy = true; h.root.visible = false; }); };
-  A.entrance = async () => {
+  A.entrance = async (alive) => {
+    if (St.board.id === 'xmas') return HV.xmas.entrance(alive || (() => true));      // bàn Giáng sinh: ông già Noel mang quân tới
     const r = St.rig, az = r.gaz, el = r.gel, L = [...A.map.values()]; let beat = -1;
     r.zoom = r.gzoom = 1; const cam = tw(2.5, (k) => { r.az = r.gaz = az - (1 - k) * 2.5; r.el = r.gel = el + (0.42 - el) * (1 - k); r.zoom = r.gzoom = 1 - 0.38 * Math.sin((1 - k) * 1.5708); r.snap = r.dirty = true; }, E.io);
     const drop = L.map(async (h) => {                     // hai phe đáp xuống từ cánh vào giữa, Vua đáp sau cùng
@@ -102,7 +103,7 @@
   function die(v, dir, col, big) {                        // quân bị ăn: văng ra, vỡ thành mảnh sáng, để lại linh hồn
     const c = V(v.root.position.x, v.root.position.y + 0.45, v.root.position.z); v.busy = true; v.face('hurt'); v.badge.visible = false; const p0 = v.root.position.clone();
     FX.burst(c, [col, '#ffffff'], big ? 22 : 15, { v: 3, s: 0.1 }); FX.ring(p0, col, big ? 1.5 : 1.05, 0.42); St.rig.shake = big ? 0.2 : 0.13;
-    return tw(0.24, (k) => { v.root.position.set(p0.x + dir.x * k * 0.55, k * 0.55, p0.z + dir.z * k * 0.55); v.body.rotation.x = -k * 0.9; v.body.rotation.z = k * 0.7; }, E.out).then(() => {
+    return tw(0.24, (k) => { v.root.position.set(p0.x + dir.x * k * 0.55, p0.y + k * 0.55, p0.z + dir.z * k * 0.55); v.body.rotation.x = -k * 0.9; v.body.rotation.z = k * 0.7; }, E.out).then(() => {
       sfx('shatter'); FX.shatter(v, big ? 110 : 80, { dir: V(dir.x, 0.2, dir.z), d: 0.85, light: v.style[v.team].glow }); FX.puff(v.root.position, 9, '#ffffff', 1.5); group.remove(v.root);
       if (A.onSoul) A.onSoul(v, V(v.root.position.x, 0.6, v.root.position.z));
     });
@@ -117,8 +118,9 @@
     A.map.delete(from); A.map.delete(capSq); h.hop = false; h.busy = v.busy = true; h.badge.visible = v.badge.visible = false; h.face('angry');
     const P = h.style[h.team], col = P.glow === '#fff08a' ? '#ffc21f' : P.glow, vp = pos(capSq), a = h.root.position.clone(), dir = vp.clone().sub(a).setY(0).normalize(), yaw = yawTo(a, vp), mid = V(vp.x, 0.5, vp.z), big = v.kind === 'queen' || combo > 1;
     focus(vp); v.face('scare'); turn(v, yawTo(vp, a), 0.16); await turn(h, yaw, 0.1);
-    const say = () => { if (A.onHit) A.onHit(WORD[h.kind], mid, h, v); };
-    if (h.kind === 'pawn' || h.kind === 'king') {
+    const say = () => { if (A.onHit) A.onHit((h.style.word || WORD)[h.kind], mid, h, v); };
+    if (h.style.id === 'xmas') await HV.xmas.hit[h.kind](h, v, { a, vp, mid, dir, yaw, big, say, freeze, die, arm, travel });
+    else if (h.kind === 'pawn' || h.kind === 'king') {
       const st = vp.clone().addScaledVector(dir, -0.66); if (a.distanceTo(st) > 0.15) await travel(h, st, { d: 0.22 }); await arm(h, 0, -1.15, 0.12); sfx('slash');
       const s = arm(h, -1.15, 1.7, 0.13, E.in); tw(0.13, (k) => { h.body.rotation.x = 0.3 * k; }); FX.slash(mid, yaw, col, h.kind === 'king' ? 1.15 : 0.9, 0.5); await s; if (h.kind === 'king') FX.slash(mid, yaw, '#ffffff', 1.1, -0.6); sfx('hit'); say(); await freeze(0.05); await die(v, dir, col, big);
     } else if (h.kind === 'knight') {
@@ -159,9 +161,9 @@
       bishop: async () => { FX.circle(kp, col, 1.35, 2.2); FX.circle(kp, '#ffffff', 0.9, 2.0, 1.55); sfx('magic'); await tw(0.55, (k) => { h.root.position.y = k * 0.7; h.armG.rotation.x = -0.9 - k * 0.3; }); FX.beam(kp, col, 0.85, 1.5); },
       rook: async () => { await tw(0.2, (k) => { h.root.position.copy(a0).addScaledVector(dir, -0.3 * k); h.body.rotation.x = -0.25 * k; }); const b = h.root.position.clone(); await tw(0.3, (k) => { h.root.position.lerpVectors(b, kp.clone().addScaledVector(dir, -0.72), k); h.body.rotation.x = 0.35 * k; FX.puff(h.root.position, 1, '#ffffff'); }, E.in); arm(h, -1.2, 1.7, 0.1, E.in); await wait(0.07); FX.spikes(kp, St.board.b, 9); FX.ring(kp, '#ffffff', 2.8, 0.7); },
       queen: async () => { FX.circle(kp, col, 1.2, 2.0); await tw(0.4, (k) => { h.root.position.y = k * 1.5; h.root.rotation.y = yaw + k * 12.566; St.shot.l.y = 0.75 + k * 0.35; }, E.out); h.armG.rotation.x = -1.1; sfx('magic'); const l = []; for (let i = 0; i < 16; i++) l.push(FX.star(V(h.root.position.x + (Math.random() - 0.5) * 2, 3 + Math.random() * 1.2, h.root.position.z + (Math.random() - 0.5) * 2), V(kp.x + (Math.random() - 0.5) * 0.7, 0.4 + Math.random() * 0.4, kp.z + (Math.random() - 0.5) * 0.7), col, 0.32 + i * 0.03)); h.armG.rotation.x = 1.2; await l[9]; },
-    }; kill.king = kill.pawn; await kill[h.kind]();
+    }; kill.king = kill.pawn; const xm = h.style.id === 'xmas'; if (xm) await HV.xmas.kill[h.kind](h, { a0, kp, kc, gap, dir, yaw, arm }); else await kill[h.kind]();
     // 4. Khoảnh khắc trúng đòn
-    K.face('hurt'); ui.flash(); sfx('boom'); St.rig.shake = 0.34; FX.burst(kc, [col, '#ffffff', '#ffd12e'], 46, { v: 4.4, s: 0.13, life: 1.1, g: 3 }); St.speed = 0.06; const fw = St.need(2.5, 2.3, 34); St.fly(at(kp, -0.35, fw, 0.8), [kp.x + dir.x * 0.1, 0.85, kp.z + dir.z * 0.1], 0.5, E.out, { roll: -0.05, real: true }); await wait(0.3, true); St.speed = 0.42;
+    K.face('hurt'); ui.flash(); sfx('boom'); St.rig.shake = 0.34; if (xm) HV.xmas.pop(kc, 64, { v: 4.6, s: 1.5, life: 1.2 }); else FX.burst(kc, [col, '#ffffff', '#ffd12e'], 46, { v: 4.4, s: 0.13, life: 1.1, g: 3 }); St.speed = 0.06; const fw = St.need(2.5, 2.3, 34); St.fly(at(kp, -0.35, fw, 0.8), [kp.x + dir.x * 0.1, 0.85, kp.z + dir.z * 0.1], 0.5, E.out, { roll: -0.05, real: true }); await wait(0.3, true); St.speed = 0.42;
     const hat = K.hat, hp = V(0, 0, 0); hat.getWorldPosition(hp); const hq = hat.getWorldQuaternion(new T.Quaternion()), hs = hat.getWorldScale(V(0, 0, 0)); hat.removeFromParent(); St.scene.add(hat); const hatG = new T.Group(); St.scene.add(hatG); const c0 = V(kp.x, 0.07 + 0.86 * K.k, kp.z); hatG.position.copy(c0); hat.quaternion.copy(hq); hat.scale.copy(hs); hat.position.copy(hp).sub(c0); hatG.add(hat); A.crown = hatG;
     const land = kp.clone().addScaledVector(dir, 0.35).addScaledVector(side, 0.55); land.x = St.clamp(land.x, -3.8, 3.8); land.z = St.clamp(land.z, -3.8, 3.8);
     const fly = tw(1.15, (k, r) => { hatG.position.lerpVectors(c0, V(land.x, 0.13, land.z), r); hatG.position.y = c0.y * (1 - r) + 0.13 * r + Math.sin(r * Math.PI) * 1.35; hatG.rotation.set(r * 9.2, r * 3, r * 2); }, E.lin);
@@ -170,7 +172,7 @@
     // 5. Vương miện rơi lại trên bàn
     St.speed = 1; const cd = St.need(1.9, 1.9, 30), hx = h.root.position.clone(); const stand = kp.clone().addScaledVector(dir, -0.75); tw(0.35, (k) => { h.root.position.lerpVectors(hx, stand, k); h.body.rotation.x *= 1 - k; h.armG.rotation.x *= 1 - k; }); h.face('happy'); const vd = V(land.x - stand.x, 0, land.z - stand.z).normalize(); turn(h, Math.atan2(vd.x, vd.z), 0.35);
     tw(0.75, (k, r) => { hatG.position.y = 0.13 + Math.abs(Math.sin(r * Math.PI * 2.4)) * 0.26 * (1 - r); hatG.rotation.set(9.2 + r * 1.75, 3 + r * 2.2, 2 - r * 0.7); }, E.lin); const look = V((land.x + stand.x) / 2, 0.5, (land.z + stand.z) / 2);
-    St.light(vd.x, vd.z); St.fly([look.x + vd.x * cd + side.x * 0.3, 0.6, look.z + vd.z * cd + side.z * 0.3], [look.x, 0.5, look.z], 1.0, E.io, { fov: 30, roll: 0 }); await wait(1.5); ui.end(); h.back = home;
+    St.light(vd.x, vd.z); St.near(1.5); St.fly([look.x + vd.x * cd + side.x * 0.3, 0.6, look.z + vd.z * cd + side.z * 0.3], [look.x, 0.5, look.z], 1.0, E.io, { fov: 30, roll: 0 }); await wait(1.5); ui.end(); h.back = home;
   };
   A.afterFinale = () => { unfocus(); if (A.crown) { St.scene.remove(A.crown); A.crown = null; } A.map.forEach((h) => { h.root.visible = true; h.root.scale.setScalar(1); h.busy = false; h.body.rotation.set(0, 0, 0); h.body.position.x = 0; h.root.position.copy(pos(h.sq)); h.root.rotation.y = h.facing; if (h.ex !== 'normal') h.face('normal'); }); St.speed = 1; };
 })();
