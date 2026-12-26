@@ -13,7 +13,7 @@ Trong repo còn game thứ hai: [Build Your City](thanh-pho/README.md), xây th�
 - Vào trận có màn VS và quân đáp xuống bàn. Chiếu hết có hoạt cảnh kết liễu Vua. Đều bỏ qua được.
 - Kết ván hiện chữ VICTORY hoặc LOSE kèm giọng đọc.
 - Nhạc nền đổi theo tình huống: trang chủ, trong trận, Vua bị chiếu, kết liễu, thắng, thua. Tắt riêng được.
-- Thắng AI nhận 2, 4, 6, 8 xu theo cấp, thắng online 8 xu, để mở 6 bộ nhân vật và 7 bàn cờ. Chơi chung máy không có xu.
+- Thắng AI nhận 20, 40, 60, 80 xu theo cấp, thắng online 80 xu, để mở 6 bộ nhân vật và 7 bàn cờ. Chơi chung máy không có xu.
 - Chủ đề Giáng sinh: bàn Làng Giáng Sinh (ông già Noel cưỡi tuần lộc thả hộp quà, hộp nổ ra quân cờ) và bộ Đêm Giáng Sinh (6 chiêu ăn quân, 6 đòn kết liễu riêng).
 - Đấu online: tạo phòng rồi gửi link hoặc mã 5 ký tự, hoặc tìm đối thủ ngẫu nhiên. Mỗi nước 90 giây, có xin hòa, biểu cảm, đấu lại, rớt mạng thì tự nối lại trong 60 giây.
 - Đặt tên người chơi ở trang chủ, tên hiện trong trận và khi đấu online.

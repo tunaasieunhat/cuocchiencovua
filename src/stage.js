@@ -14,7 +14,7 @@
   St.time = 0; St.speed = 1; St.skip = false; St.lite = false;
 
   St.init = function (el) {
-    R = St.R = new T.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    R = St.R = new T.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' }); R.localClippingEnabled = true;
     R.shadowMap.enabled = true; R.shadowMap.type = T.PCFShadowMap; R.shadowMap.autoUpdate = false; el.appendChild(R.domElement);
     scene = St.scene = new T.Scene(); cam = St.cam = new T.PerspectiveCamera(32, 1, 0.1, 160);
     sun = new T.DirectionalLight('#fff', 2); sun.position.set(-5, 10, 5.5); sun.castShadow = true; sun.shadow.mapSize.set(1536, 1536); const s = sun.shadow.camera; s.left = s.bottom = -6.6; s.right = s.top = 6.6; s.near = 1; s.far = 26; sun.shadow.bias = -0.0012; sun.shadow.normalBias = 0.03; sun.shadow.radius = 3;
@@ -70,7 +70,7 @@
     const f = rig.f; for (const [a, v] of [['dist', f.d], ['ox', f.ox], ['oy', f.oy]]) { const d = v - rig[a]; if (Math.abs(d) > 0.002) { rig[a] += d * k; moving = true; } }
     if (moving) St.wake(100);
     let sx = 0, sy = 0; if (rig.shake > 0.001) { rig.shake *= Math.exp(-dt * 6); sx = (Math.random() - 0.5) * rig.shake; sy = (Math.random() - 0.5) * rig.shake; St.wake(100); }
-    if (St.shotOn) { const s = St.shot; if (s.off) cam.setViewOffset(St.W, St.H, s.off[0], s.off[1], St.W, St.H); else cam.clearViewOffset(); cam.position.set(s.p.x + sx, s.p.y + sy, s.p.z); if (cam.fov !== s.fov) { cam.fov = s.fov; cam.updateProjectionMatrix(); } cam.up.set(Math.sin(s.roll || 0), Math.cos(s.roll || 0), 0); cam.lookAt(s.l.x + sx, s.l.y + sy, s.l.z); return; }
+    if (St.shotOn) { const s = St.shot; if (s.off) cam.setViewOffset(St.W, St.H, s.off[0], s.off[1], St.W, St.H); else cam.clearViewOffset(); cam.position.set(s.p.x + sx, s.p.y + sy, s.p.z); if (cam.fov !== s.fov) { cam.fov = s.fov; cam.updateProjectionMatrix(); } cam.up.set(Math.sin(s.roll || 0), Math.cos(s.roll || 0), 0); cam.lookAt(s.l.x + sx, s.l.y + sy, s.l.z); if (clipD) { cam.getWorldDirection(clipV); St.clip.set(clipV, -clipV.dot(cam.position) - clipD); } return; }
     cam.up.set(0, 1, 0); if (cam.fov !== 32) cam.fov = 32;
     const d = rig.dist * rig.zoom, ce = Math.cos(rig.el);
     cam.position.set(d * ce * Math.sin(rig.az) + sx + rig.fx, d * Math.sin(rig.el) + sy, d * ce * Math.cos(rig.az) + rig.fz);
@@ -78,10 +78,12 @@
     cam.setViewOffset(St.W, St.H, rig.ox / rig.zoom, rig.oy / rig.zoom, St.W, St.H);
   }
   St.shot = { p: V(0, 5, 10), l: V(0, 0, 0), fov: 32, roll: 0 }; St.shotOn = false;
-  St.near = (n) => { if (cam.near !== n) { cam.near = n; cam.updateProjectionMatrix(); } };      // cắt bỏ đồ trang trí lọt vào sát ống kính
-  St.cut = (p, l, fov, roll, off) => { St.near(0.1); St.shotOn = true; St.shot.off = off || null; St.shot.p.set(...p); St.shot.l.set(...l); St.shot.fov = fov || 32; St.shot.roll = roll || 0; };
+  /* Trong cảnh quay, bỏ phần đồ trang trí (cây, nhà, người tuyết…) đứng gần ống kính hơn n, để không che nhân vật */
+  St.clip = new T.Plane(new T.Vector3(0, 1, 0), 1e6); let clipD = 0; const clipV = new T.Vector3();
+  St.near = (n) => { clipD = n; if (!n) St.clip.set(clipV.set(0, 1, 0), 1e6); };
+  St.cut = (p, l, fov, roll, off) => { St.near(0); St.shotOn = true; St.shot.off = off || null; St.shot.p.set(...p); St.shot.l.set(...l); St.shot.fov = fov || 32; St.shot.roll = roll || 0; };
   St.fly = (p, l, d, e, o) => { o = o || {}; const s = St.shot; if (!St.shotOn) { s.p.copy(cam.position); const f = V(0, 0, -1).applyQuaternion(cam.quaternion); s.l.copy(cam.position).addScaledVector(f, cam.position.length()); s.fov = cam.fov; s.roll = 0; s.off = null; St.shotOn = true; } const p0 = s.p.clone(), l0 = s.l.clone(), p1 = V(...p), l1 = V(...l), f0 = s.fov, r0 = s.roll; return St.tw(d, (k) => { s.p.lerpVectors(p0, p1, k); s.l.lerpVectors(l0, l1, k); if (o.fov) s.fov = f0 + (o.fov - f0) * k; if (o.roll !== undefined) s.roll = r0 + (o.roll - r0) * k; }, e || E.io, o.real); };
-  St.shotEnd = () => { St.near(0.1); St.shotOn = false; St.shot.off = null; rig.snap = true; rig.dirty = true; };
+  St.shotEnd = () => { St.near(0); St.shotOn = false; St.shot.off = null; rig.snap = true; rig.dirty = true; };
   St.project = (v) => { const p = v.clone().project(cam); return [(p.x + 1) / 2 * St.W, (1 - p.y) / 2 * St.H]; };
   St.ray = (x, y) => { const r = new T.Raycaster(); r.setFromCamera(new T.Vector2((x / St.W) * 2 - 1, 1 - (y / St.H) * 2), cam); return r.ray; };
   // khoảng cách máy quay để nhìn thấy bề ngang w và bề cao h

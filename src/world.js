@@ -129,10 +129,10 @@
     },
   };
 
-  const St3 = (x) => Math.max(-1, Math.min(1, x * 2.2)), built = {};
+  let far; const St3 = (x) => Math.max(-1, Math.min(1, x * 2.2)), built = {};
   function build(b) {
     if (built[b.id]) return built[b.id];
-    const { toon, ink } = HV.mats(), g = new T.Group(), night = b.id === 'neon' || b.id === 'volcano';
+    const g = new T.Group(), night = b.id === 'neon' || b.id === 'volcano';
     const top = new T.MeshToonMaterial({ map: boardTex(b), gradientMap: ramp }); if (night) { top.emissiveMap = boardTex(b, true); top.emissive = new T.Color('#fff'); top.emissiveIntensity = 0.85; }
     const side = new T.MeshToonMaterial({ color: b.edge, gradientMap: ramp }), frame = new T.MeshToonMaterial({ color: b.frame, gradientMap: ramp });
     const slab = new T.Mesh(new T.BoxGeometry(SIZE, 0.3, SIZE), [side, side, top, side, side, side]); slab.position.y = -0.15; slab.receiveShadow = true;
@@ -140,8 +140,8 @@
     const fl = new T.Mesh(new T.CylinderGeometry(8.6, 7.6, 1.1, 56), [new T.MeshToonMaterial({ color: b.floor2, gradientMap: ramp }), new T.MeshToonMaterial({ map: floorTex(b), gradientMap: ramp }), side]); fl.position.y = -0.64 - 0.55; fl.receiveShadow = true;
     const sky = new T.Mesh(new T.SphereGeometry(70, 32, 24), new T.MeshBasicMaterial({ map: skyTex(b), side: T.BackSide, depthWrite: false })); sky.renderOrder = -10;
     g.add(slab, step, fl, sky);
-    const S = new Sculpt(); PROPS[b.id](S, rng(4242)); const parts = S.build(), pg = parts.p, pm = new T.Mesh(pg, toon), po = new T.Mesh(pg, ink.clone ? HV.inkFar || (HV.inkFar = HV.sculpt.inkMat(0.022)) : ink);
-    pm.castShadow = false; g.add(pm, po); const led = ['a', 'b'].filter((k) => parts[k]).map((k) => { const m = new T.Mesh(parts[k], new T.MeshBasicMaterial({ vertexColors: true })); g.add(m); return m.material; });
+    const S = new Sculpt(); PROPS[b.id](S, rng(4242)); const parts = S.build(), pg = parts.p, clippingPlanes = [HV.stage.clip]; if (!far) { far = { toon: HV.sculpt.toonMat({ clippingPlanes }), ink: HV.sculpt.inkMat(0.022) }; far.ink.clippingPlanes = clippingPlanes; } const pm = new T.Mesh(pg, far.toon), po = new T.Mesh(pg, far.ink);
+    pm.castShadow = false; g.add(pm, po); const led = ['a', 'b'].filter((k) => parts[k]).map((k) => { const m = new T.Mesh(parts[k], new T.MeshBasicMaterial({ vertexColors: true, clippingPlanes })); g.add(m); return m.material; });
     if (led.length) HV.stage.hook((dt, t) => { if (HV.stage.board === b) led.forEach((m, i) => m.color.setScalar(0.42 + 0.68 * (0.5 + 0.5 * St3(Math.sin(t * 2.6 + i * Math.PI))))); });
     return (built[b.id] = { group: g, b, sky, ink: po });
   }

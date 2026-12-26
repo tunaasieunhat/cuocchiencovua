@@ -14,7 +14,7 @@ HV.STYLES = [
   { id: 'royal', name: 'Vương Quốc', price: 0, note: 'Hoàng gia và kỵ sĩ',
     l: { skin: '#ffe3cf', main: '#f7f8ff', sub: '#3f8cf0', trim: '#ffc93c', dark: '#35508f', cape: '#2f6fe0', metal: '#dfe8f5', glow: '#7fe3ff', base: '#f4f6ff', rim: '#3f8cf0', hair: ['#ffd873', '#ffb7cf', '#cfe4ff', '#ffbf7a', '#fff0b8', '#8fd6f5'], eye: ['#2f7df0', '#e0559a', '#4f7bd0', '#27a36b', '#2f9be0', '#2f7df0'] },
     d: { skin: '#ffdcc6', main: '#3a3142', sub: '#d62f45', trim: '#ffb02e', dark: '#221c2b', cape: '#b01c37', metal: '#6b6478', glow: '#ff7a4d', base: '#352c3d', rim: '#e0384c', hair: ['#4a2436', '#7a1f3c', '#5a4a78', '#84322c', '#2c2436', '#a03a34'], eye: ['#e0384c', '#ff6a3d', '#b04be0', '#e8a020', '#e0384c', '#e8a020'] } },
-  { id: 'xmas', name: 'Đêm Giáng Sinh', price: 20, fresh: 1, note: 'Phe Noel đấu phe Yêu tinh, ra đòn bằng kẹo gậy, cây thông và hộp quà',
+  { id: 'xmas', name: 'Đêm Giáng Sinh', price: 800, fresh: 1, note: 'Phe Noel đấu phe Yêu tinh, ra đòn bằng kẹo gậy, cây thông và hộp quà',
     word: { pawn: 'NGỌT LỊM!', knight: 'LENG KENG!', bishop: 'CÂY THÔNG!', rook: 'BÙM QUÀ!', queen: 'LẤP LÁNH!', king: 'HO HO HO!' },
     skill: { pawn: 'Kẹo Gậy Khai Thiên', knight: 'Tuần Lộc Giáng Lâm', bishop: 'Rừng Thông Kỳ Diệu', rook: 'Hộp Quà Ngàn Cân', queen: 'Mưa Châu Giáng Sinh', king: 'Gậy Kẹo Đế Vương' },
     l: { skin: '#ffe3d2', main: '#fdfdff', sub: '#e0313f', trim: '#ffc93c', dark: '#7a3a34', cape: '#d42a3a', metal: '#f0f4fa', glow: '#ff6b78', base: '#ffffff', rim: '#e0313f', hair: ['#b0683c', '#e8b25a', '#dfeaf6', '#8a4a30', '#ffe2a0', '#f4f4fa'], eye: ['#3a8f5e', '#2f7df0', '#4f9be0', '#3a8f5e', '#2f9be0', '#2f7df0'] },
@@ -42,12 +42,12 @@ HV.BOARDS = [
   { id: 'cosmos', name: 'Dải Ngân Hà', price: 800, note: 'Lơ lửng giữa các hành tinh', a: '#d9e6ff', b: '#4a5fae', frame: '#1a2350', edge: '#8fb4ff', ink: '#d6e4ff', sky: ['#050818', '#141c4a', '#3a4c9a'], under: '#0a0f2c', floor: '#28346c', floor2: '#202a5a', sun: '#f0f4ff', sunI: 1.95, hemi: ['#cfdcff', '#5a4a9a', 1.15], mote: 'spark', moteC: ['#ffffff', '#a9d0ff', '#ffd9f0'], hl: '#ffd12e', night: 1 },
 ];
 HV.LEVELS = [
-  { id: 'novice', name: 'Tập sự', note: 'Hay đi nhầm, hợp người mới', coins: 2, ai: { depth: 1, naive: 1, noise: 130, blunder: 0.2, time: 400 } },
-  { id: 'easy', name: 'Dễ', note: 'Biết ăn quân, tính ngắn', coins: 4, ai: { depth: 2, noise: 60, time: 900 } },
-  { id: 'mid', name: 'Vừa', note: 'Ít sai, biết phối hợp', coins: 6, ai: { depth: 3, noise: 14, time: 1500 } },
-  { id: 'hard', name: 'Khó', note: 'Tính sâu, không nương tay', coins: 8, ai: { time: 1600 } },
+  { id: 'novice', name: 'Tập sự', note: 'Hay đi nhầm, hợp người mới', coins: 20, ai: { depth: 1, naive: 1, noise: 130, blunder: 0.2, time: 400 } },
+  { id: 'easy', name: 'Dễ', note: 'Biết ăn quân, tính ngắn', coins: 40, ai: { depth: 2, noise: 60, time: 900 } },
+  { id: 'mid', name: 'Vừa', note: 'Ít sai, biết phối hợp', coins: 60, ai: { depth: 3, noise: 14, time: 1500 } },
+  { id: 'hard', name: 'Khó', note: 'Tính sâu, không nương tay', coins: 80, ai: { time: 1600 } },
 ];
-HV.ONLINE = { win: 8, draw: 2, min: 10 };          // xu khi đấu online, chỉ tính ván đã đi từ 10 nước trở lên (cộng cả hai bên)
+HV.ONLINE = { win: 80, draw: 20, min: 10 };          // xu khi đấu online, chỉ tính ván đã đi từ 10 nước trở lên (cộng cả hai bên)
 HV.EMOTES = [['happy', 'Xin chào!'], ['angry', 'Xem chiêu đây!'], ['scare', 'Ối, nguy rồi!'], ['happy', 'Hay quá!'], ['hurt', 'Đau quá đi…'], ['normal', 'Nhanh lên nào!']];
-HV.DRAW = 1;                                             // xu khi hòa AI (thắng AI: xem coins ở từng cấp)
+HV.DRAW = 10;                                            // xu khi hòa AI (thắng AI: xem coins ở từng cấp)
 HV.byId = (l, id) => l.find((x) => x.id === id) || l[0];
