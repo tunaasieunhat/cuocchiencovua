@@ -1,71 +1,43 @@
-// Light synthesized sound effects (Web Audio, no files)
+/* Tiếng hiệu ứng tạo trực tiếp bằng Web Audio. Chỉ hai giọng đọc (voice) là file trong music/. */
 (function () {
-  const BYC = window.BYC;
-  let ctx = null, master = null;
-  let muted = localStorage.getItem('byc_muted') === '1';
-  const last = {};
-
-  function ensure() {
-    if (!ctx) {
-      const AC = window.AudioContext || window.webkitAudioContext;
-      if (!AC) return null;
-      ctx = new AC();
-      master = ctx.createGain();
-      master.gain.value = 0.18;
-      master.connect(ctx.destination);
-    }
-    if (ctx.state === 'suspended') ctx.resume();
-    return ctx;
+  let ac, out, noise; const A = (HV.sfx = { on: true });
+  function boot() {
+    if (ac) { if (ac.state === 'suspended') ac.resume().catch(() => {}); return true; }
+    const C = window.AudioContext || window.webkitAudioContext; if (!C) return false;
+    try { ac = new C(); } catch (e) { return false; }
+    const lim = ac.createDynamicsCompressor(); out = ac.createGain(); out.gain.value = 0.42; out.connect(lim); lim.connect(ac.destination);
+    noise = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    return true;
   }
-  ['pointerdown', 'keydown', 'touchstart'].forEach((e) => window.addEventListener(e, ensure, { once: false, passive: true }));
-
-  function tone(freq, dur, type, vol, delay, slideTo) {
-    const c = ensure();
-    if (!c || muted) return;
-    const t = c.currentTime + (delay || 0);
-    const o = c.createOscillator(), g = c.createGain();
-    o.type = type || 'square';
-    o.frequency.setValueAtTime(freq, t);
-    if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t + dur);
-    g.gain.setValueAtTime(0.0001, t);
-    g.gain.exponentialRampToValueAtTime(vol || 0.3, t + 0.01);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    o.connect(g); g.connect(master);
-    o.start(t); o.stop(t + dur + 0.02);
-  }
-  function noise(dur, vol, filter) {
-    const c = ensure();
-    if (!c || muted) return;
-    const len = Math.floor(c.sampleRate * dur);
-    const buf = c.createBuffer(1, len, c.sampleRate);
-    const d = buf.getChannelData(0);
-    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
-    const s = c.createBufferSource(), g = c.createGain(), f = c.createBiquadFilter();
-    f.type = 'lowpass'; f.frequency.value = filter || 900;
-    s.buffer = buf; g.gain.value = vol || 0.4;
-    s.connect(f); f.connect(g); g.connect(master); s.start();
-  }
-
-  // throttle so drag-building doesn't machine-gun sounds
-  function once(name, ms, fn) {
-    const now = performance.now();
-    if (last[name] && now - last[name] < ms) return;
-    last[name] = now;
-    fn();
-  }
-
-  BYC.sfx = {
-    get muted() { return muted; },
-    toggle() { muted = !muted; localStorage.setItem('byc_muted', muted ? '1' : '0'); if (!muted) this.click(); return muted; },
-    click() { once('click', 40, () => tone(660, 0.05, 'square', 0.15)); },
-    road() { once('road', 70, () => tone(220, 0.05, 'triangle', 0.25)); },
-    place() { once('place', 90, () => { tone(392, 0.07, 'square', 0.18); tone(587, 0.09, 'square', 0.15, 0.06); }); },
-    bulldoze() { once('bull', 90, () => noise(0.18, 0.35, 700)); },
-    error() { once('err', 200, () => tone(150, 0.15, 'sawtooth', 0.15, 0, 110)); },
-    coin() { once('coin', 300, () => { tone(988, 0.06, 'square', 0.15); tone(1319, 0.14, 'square', 0.15, 0.06); }); },
-    alarm() { once('alarm', 800, () => { for (let i = 0; i < 3; i++) { tone(880, 0.12, 'square', 0.15, i * 0.25); tone(660, 0.12, 'square', 0.15, i * 0.25 + 0.12); } }); },
-    win() { [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.18, 'square', 0.17, i * 0.12)); },
-    lose() { [392, 330, 262, 196].forEach((f, i) => tone(f, 0.25, 'triangle', 0.22, i * 0.18)); },
-    page() { once('page', 60, () => tone(523, 0.06, 'triangle', 0.2, 0, 784)); },
+  addEventListener('pointerdown', () => A.on && boot(), { capture: true });
+  const tone = (f, t, d, o) => { o = o || {}; const T = ac.currentTime + t, s = ac.createOscillator(), g = ac.createGain(); s.type = o.w || 'sine'; s.frequency.setValueAtTime(f, T); if (o.to) s.frequency.exponentialRampToValueAtTime(o.to, T + d); g.gain.setValueAtTime(0.0001, T); g.gain.exponentialRampToValueAtTime(o.v || 0.3, T + (o.a || 0.008)); g.gain.exponentialRampToValueAtTime(0.0001, T + d); s.connect(g); g.connect(out); s.start(T); s.stop(T + d + 0.03); };
+  const hiss = (t, d, o) => { o = o || {}; const T = ac.currentTime + t, s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = noise; f.type = o.type || 'bandpass'; f.frequency.setValueAtTime(o.f || 1500, T); if (o.to) f.frequency.exponentialRampToValueAtTime(o.to, T + d); f.Q.value = o.q || 0.9; g.gain.setValueAtTime(0.0001, T); g.gain.exponentialRampToValueAtTime(o.v || 0.3, T + (o.a || 0.01)); g.gain.exponentialRampToValueAtTime(0.0001, T + d); s.connect(f); f.connect(g); g.connect(out); s.start(T, Math.random() * 0.4); s.stop(T + d + 0.03); };
+  const S = {
+    tap: () => tone(620, 0, 0.07, { w: 'triangle', v: 0.16 }),
+    pick: () => { tone(520, 0, 0.09, { w: 'triangle', v: 0.2 }); tone(780, 0.05, 0.1, { w: 'triangle', v: 0.16 }); },
+    no: () => tone(190, 0, 0.14, { w: 'square', v: 0.07, to: 140 }),
+    step: () => { tone(210, 0, 0.09, { w: 'sine', v: 0.4, to: 110 }); hiss(0, 0.05, { f: 900, v: 0.12 }); },
+    whoosh: () => hiss(0, 0.26, { f: 500, to: 3200, v: 0.22, a: 0.08 }),
+    slash: () => { hiss(0, 0.17, { f: 5200, to: 1500, v: 0.4, q: 1.6 }); tone(1900, 0.01, 0.13, { w: 'sawtooth', v: 0.05, to: 700 }); },
+    hit: () => { tone(170, 0, 0.24, { v: 0.75, to: 48 }); hiss(0, 0.12, { f: 1300, v: 0.4 }); },
+    boom: () => { tone(120, 0, 0.75, { v: 0.9, to: 28 }); hiss(0, 0.6, { type: 'lowpass', f: 1400, to: 160, v: 0.55 }); },
+    magic: () => [880, 1108, 1318, 1760].forEach((f, i) => tone(f, i * 0.055, 0.3, { v: 0.13 })),
+    shatter: () => { for (let i = 0; i < 7; i++) tone(1700 + Math.random() * 2600, i * 0.025, 0.2, { v: 0.06, w: 'triangle' }); hiss(0, 0.25, { f: 6500, v: 0.13 }); },
+    combo: (n) => [0, 4, 7].forEach((x, i) => tone(523 * Math.pow(2, (x + Math.min(n || 2, 6) * 2) / 12), i * 0.06, 0.2, { w: 'square', v: 0.07 })),
+    check: () => [0, 0.14].forEach((t) => { tone(740, t, 0.12, { w: 'square', v: 0.12 }); tone(494, t, 0.12, { w: 'square', v: 0.1 }); }),
+    charge: () => { tone(110, 0, 1.0, { w: 'sawtooth', v: 0.14, to: 880, a: 0.5 }); hiss(0, 1.0, { f: 300, to: 4500, v: 0.16, a: 0.6 }); },
+    crown: () => [0, 0.17, 0.29, 0.37].forEach((t, i) => { tone(2300 - i * 60, t, 0.28, { v: 0.15 / (i + 1), w: 'triangle' }); tone(3450, t, 0.2, { v: 0.07 / (i + 1) }); }),
+    win: () => [523, 659, 784, 1047, 784, 1047].forEach((f, i) => { tone(f, i * 0.13, i === 5 ? 0.8 : 0.2, { w: 'triangle', v: 0.26 }); tone(f / 2, i * 0.13, 0.2, { v: 0.16 }); }),
+    lose: () => [440, 392, 349, 262].forEach((f, i) => tone(f, i * 0.24, i === 3 ? 0.9 : 0.3, { w: 'triangle', v: 0.22 })),
+    coin: () => { tone(988, 0, 0.08, { w: 'square', v: 0.07 }); tone(1319, 0.07, 0.22, { w: 'square', v: 0.07 }); },
+    promote: () => [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, i * 0.07, 0.35, { w: 'triangle', v: 0.2 })),
   };
+  const vo = {}, raw = (n) => vo[n] || (vo[n] = fetch('music/voice-' + n + '.mp3').then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).catch((e) => { delete vo[n]; throw e; }));
+  A.voiceReady = () => { if (A.on && location.protocol !== 'file:') ['victory', 'lose'].forEach((n) => raw(n).catch(() => {})); };
+  A.voice = async (n) => {
+    if (!A.on || !boot()) return; const t0 = ac.currentTime;
+    try { const b = await raw(n), buf = await new Promise((ok, no) => { const p = ac.decodeAudioData(b.slice(0), ok, no); if (p && p.catch) p.catch(no); }); if (ac.currentTime - t0 > 1.2) return; const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = buf; g.gain.value = n === 'victory' ? 0.85 : 0.95; s.connect(g); g.connect(ac.destination); s.start(); A.said = n; }
+    catch (e) { if (location.protocol === 'file:') new Audio('music/voice-' + n + '.mp3').play().catch(() => {}); }
+  };
+  A.play = (n, a) => { if (!A.on) return; try { if (boot() && ac.state !== 'closed') S[n](a); } catch (e) { /* không có âm thanh thì game vẫn chạy */ } };
 })();

@@ -1,417 +1,144 @@
-// DOM UI: top bar, toolbar, panels, toasts, modals, tutorial
+/* Giao diện: trang chủ, thanh trong ván, cửa hàng, các bảng, chữ hiệu ứng. */
 (function () {
-  const BYC = window.BYC;
-  const C = BYC.CFG;
-  const $ = (s) => document.querySelector(s);
-  const $$ = (s) => Array.from(document.querySelectorAll(s));
-  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  const money = BYC.fmtMoney;
+  const St = HV.stage, A = HV.actors, S = HV.store, G = HV.game, U = (HV.ui = {}), MU = HV.music, sfx = (n, a) => HV.sfx.play(n, a);
+  const $ = (i) => document.getElementById(i), esc = (s) => String(s).replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';'), coin = '<svg><use href="#i-coin"/></svg>', body = document.body;
+  const style = () => HV.byId(HV.STYLES, S.w.style), board = () => HV.byId(HV.BOARDS, S.w.board), pic = (t, k, ex, st) => St.portrait(st || style(), t, k, ex);
+  const glyphs = {}; const glyph = (k) => glyphs[k] || (glyphs[k] = A.glyph(k, null, '#1b1530', 48).toDataURL());
+  let onClose = null, where = 'home';
 
-  let scene = null, lastTick = 0, panel = null, reportFilter = 'today', openGroup = null, seenJams = 0;
-  const ALL_TOOLS = {};
-  BYC.TOOLBAR.forEach((t) => (t.items ? t.items.forEach((i) => (ALL_TOOLS[i] = t.id)) : (ALL_TOOLS[t.id] = t.id)));
+  // ---------- Bảng chung ----------
+  function open(title, html, o) { o = o || {}; onClose = o.close || null; $('sheet').querySelector('h2').textContent = title; $('sheet-b').innerHTML = html; $('b-close').hidden = !!o.lock; $('veil').className = o.clear ? 'clear' : ''; $('veil').hidden = false; $('sheet-b').scrollTop = 0; const f = $('sheet-b').querySelector('.go,button'); if (f) f.focus({ preventScroll: true }); }
+  function shut(quiet) { if ($('veil').hidden) return; $('veil').hidden = true; const f = onClose; onClose = null; if (f && !quiet) f(); }
+  U.modal = () => !$('veil').hidden; $('b-close').onclick = () => { sfx('tap'); shut(); }; $('veil').addEventListener('pointerdown', (e) => { if (e.target === $('veil') && !$('b-close').hidden) shut(); });
+  addEventListener('keydown', (e) => { if (e.key === 'Escape' && U.modal() && !$('b-close').hidden) shut(); });
+  const on = (sel, f) => $('sheet-b').querySelectorAll(sel).forEach((b) => { b.onclick = () => f(b); });
+  let tt; U.toast = (s) => { const t = $('toast'); t.textContent = s; t.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('on'), 1400 + s.length * 32); };
+  U.banner = (s, bad) => { if (bad && !G.over) danger(); const b = $('banner'); b.className = ''; void b.offsetWidth; b.textContent = s; b.className = 'on' + (bad ? ' bad' : ''); };
+  function coins(pop) { const c = $('coins'); c.querySelector('b').textContent = S.coins().toLocaleString('vi-VN'); if (pop) { c.classList.remove('pop'); void c.offsetWidth; c.classList.add('pop'); } }
 
-  function toolName(id) { return (BYC.B[id] || BYC.SPECIAL[id] || {}).name || (BYC.TOOLBAR.find((t) => t.id === id) || {}).label || id; }
-  function toolIcon(id) {
-    if (BYC.B[id]) return BYC.B[id].tex + '0';
-    if (id === 'roundabout') return 'rb15';
-    if (id === 'light') return 'icon_light';
-    return (BYC.TOOLBAR.find((t) => t.id === id) || {}).icon;
+  // ---------- Khung máy quay theo giao diện ----------
+  function inset() {
+    const w = St.W, h = St.H, r = St.rig; if (where === 'shop') { const s = $('sheet').getBoundingClientRect(); r.inset = w >= 820 ? [70, w - s.left + 10, 14, 14] : [64, 6, h - s.top + 4, 6]; } else { const t = $('top').getBoundingClientRect(), b = $('bot').getBoundingClientRect(); r.inset = w > h ? [16, 16, 16, b.right > w * 0.45 ? 16 : b.right + 6] : [t.bottom + 6, 4, h - b.top + 6, 4]; if (w > h && h > 480 && w < 1100) r.inset[0] = 60; } r.dirty = true; r.box = St.W < St.H ? 4.3 : 4.6;
   }
-  function toolCost(id) {
-    if (BYC.B[id]) return BYC.B[id].cost;
-    if (BYC.SPECIAL[id]) return BYC.SPECIAL[id].cost;
-    return id === 'road' ? C.roadCost : null;
+  function pose() {                                       // cảnh nhóm nhân vật
+    const wide = St.W >= 820 && where === 'home', shop = where === 'shop'; let W = St.W, H = St.H, ox = 0, oy = 0; if (shop) { const s = $('sheet').getBoundingClientRect(); if (W >= 820) { ox = (W - s.left) / 2; W = s.left; } else { oy = (H - s.top) / 2 - 20; H = s.top - 60; } } else if (wide) { ox = -W * 0.23; W *= 0.54; } else if (W > H) { ox = -W * 0.25; W *= 0.48; } else { const a = document.querySelector('#home .title').getBoundingClientRect().bottom, b = document.querySelector('#home nav').getBoundingClientRect().top; oy = St.H / 2 - (a + b) / 2; H = b - a; }
+    const t = Math.tan((28 * Math.PI) / 360), d = Math.max((shop ? 3.3 : 2.9) / 2 / (t * (W / St.H)), (shop ? 2.2 : 2.15) / 2 / (t * (H / St.H))); return { d, off: [ox, oy] };
   }
-  const icon = (key) => `<img class="px" src="${BYC.texURL(scene, key)}" alt="">`;
+  St.hook((dt, t) => { if ((where === 'home' || (where === 'shop' && tab === 's')) && P) { const a = St.reduce ? 0 : Math.sin(t * 0.35) * 0.16, d = P.d; St.shotOn = true; St.cut([Math.sin(a) * d, 0.62 + d * 0.23, Math.cos(a) * d + 0.2], [0, 0.55, 0.1], 28, 0, P.off); if (!St.reduce) St.wake(60); } });
+  let P = null, tab = 's';
+  addEventListener('resize', () => { if (where === 'game') inset(); else { P = pose(); if (where === 'shop') inset(); } });
 
-  const ui = (BYC.ui = {
-    bind(s) {
-      scene = s;
-      $$('[data-icon]').forEach((img) => (img.src = BYC.texURL(s, img.dataset.icon)));
-      this.buildToolbar();
-      $$('#speed button').forEach((b) => (b.onclick = () => { scene.speed = +b.dataset.speed; BYC.sfx.click(); this.refreshSpeed(); }));
-      $('#b-new').onclick = () => this.confirm('Bắt đầu thành phố mới?', 'Thành phố hiện tại sẽ mất nếu bạn chưa Lưu.', 'Chơi mới', () => scene.newGame());
-      $('#b-save').onclick = () => {
-        if (localStorage.getItem('byc_save')) this.confirm('Ghi đè bản lưu?', 'Bản lưu cũ sẽ bị thay thế.', 'Lưu', () => scene.saveGame());
-        else scene.saveGame();
-      };
-      $('#b-load').onclick = () => this.confirm('Tải bản lưu?', 'Tiến trình chưa lưu của thành phố hiện tại sẽ mất.', 'Tải', () => scene.loadGame());
-      $('#b-grid').onclick = () => { $('#b-grid').classList.toggle('on', scene.toggleGrid()); BYC.sfx.click(); };
-      $('#b-sound').onclick = () => this.refreshSound(BYC.sfx.toggle());
-      $('#b-help').onclick = () => this.help();
-      $('#b-report').onclick = () => this.openPanel('report');
-      $('#b-mayor').onclick = () => this.openPanel('mayor');
-      $('#b-jams').onclick = () => this.openPanel('jams');
-      $('#panel .x').onclick = () => this.closePanel();
-      $('#info .x').onclick = () => { scene.select(null); scene.selectBld(null); };
-      $('#btn-zin').onclick = () => scene.zoomBy(1.25);
-      $('#btn-zout').onclick = () => scene.zoomBy(0.8);
-      document.addEventListener('pointerdown', (e) => {
-        if (openGroup && !e.target.closest('#submenu') && !e.target.closest('.tool.group')) this.closeSub();
-      });
-      window.addEventListener('keydown', (e) => this.key(e));
-      this.refreshSound(BYC.sfx.muted);
-      this.setTool('pan');
-    },
+  // ---------- Trang chủ ----------
+  const TEAM = [['l', 'king', 0, 0.35, 0], ['l', 'queen', -0.82, 0.12, 0.12], ['l', 'rook', 0.82, 0.12, -0.12], ['l', 'bishop', -1.22, -0.8, 0.12], ['l', 'knight', 1.2, -0.8, -0.3], ['l', 'pawn', -0.42, 1.12, 0.1], ['d', 'pawn', 0.45, 1.12, -0.1]];
+  function home() { G.quit(); where = 'home'; clearTimeout(calmT); MU.go('home', 1); $('b-music').hidden = false; U.intro.stop(); if (endSkip) endSkip(); shut(true); A.afterFinale(); A.marks({}); $('hud').hidden = true; $('home').hidden = false; $('coins').hidden = false; body.classList.remove('cine'); A.style = style(); St.setBoard(board()); A.troupe(TEAM.map(([team, kind, x, z, r]) => ({ team, kind, x, z, r }))); const g = S.game(); $('b-resume').hidden = !g || !g.moves || !g.moves.length; coins(); P = pose(); St.light(0, 1); St.skip = false; St.speed = 1; }
+  U.home = home;
+  U.enter = () => { where = 'game'; $('b-music').hidden = true; P = null; shut(true); $('home').hidden = true; $('hud').hidden = false; $('coins').hidden = false; body.classList.remove('cine'); U.hud(G); inset(); };
 
-    key(e) {
-      if (e.target.tagName === 'INPUT') return;
-      const k = e.key;
-      if ((e.ctrlKey || e.metaKey) && k.toLowerCase() === 'z') { e.preventDefault(); return e.shiftKey ? scene.redo() : scene.undo(); }
-      if ((e.ctrlKey || e.metaKey) && k.toLowerCase() === 'y') { e.preventDefault(); return scene.redo(); }
-      const t = BYC.TOOLBAR.find((x) => x.key === k);
-      if (t) return t.items ? this.toggleSub(t) : this.setTool(t.id);
-      if (k === 'g' || k === 'G') $('#b-grid').click();
-      if (k === ' ') { e.preventDefault(); scene.speed = scene.speed ? 0 : 1; this.refreshSpeed(); }
-      if (k === 'Escape') { this.closeSub(); this.closePanel(); this.closeModal(); scene.select(null); scene.selectBld(null); this.setTool('pan'); }
-      if (k === '?' || k === 'h' || k === 'H') this.help();
-    },
+  // ---------- Nhạc theo tình huống ----------
+  let calmT, dangerAt = 0;
+  function danger() { clearTimeout(calmT); if (MU.now !== 'danger') dangerAt = performance.now(); MU.go('danger', 0.12); }
+  function mood() {                                       // Vua hết nguy thì nhạc căng còn giữ tối thiểu 6 giây cho đỡ giật cục
+    if (where !== 'game' || G.over) return; if (G.C.inCheck() && (G.mode === 'duo' || G.C.side === G.me)) { if (!G.busy) danger(); return; } clearTimeout(calmT);
+    const left = MU.now === 'danger' ? 6000 - (performance.now() - dangerAt) : 0; if (left > 0) calmT = setTimeout(() => { if (where === 'game' && !G.over) MU.go('battle', 1.6); }, left); else MU.go('battle', 1);
+  }
 
-    // ---------- toolbar ----------
-    buildToolbar() {
-      const bar = $('#toolbar');
-      bar.innerHTML = '';
-      BYC.TOOLBAR.forEach((t) => {
-        const b = document.createElement('button');
-        b.className = 'tool' + (t.items ? ' group' : '') + (t.action ? ' action' : '');
-        b.dataset.tool = t.id;
-        b.title = t.label + (t.key ? ` (${t.key})` : '');
-        b.innerHTML = `${icon(t.icon)}<span>${t.label}</span>`;
-        b.onclick = () => {
-          BYC.sfx.click();
-          if (t.action) return t.id === 'undo' ? scene.undo() : scene.redo();
-          if (t.items) return this.toggleSub(t);
-          this.setTool(t.id);
-        };
-        bar.appendChild(b);
-      });
-      this.refreshUndo(scene);
-    },
-    toggleSub(t) {
-      if (openGroup === t.id) return this.closeSub();
-      openGroup = t.id;
-      const sub = $('#submenu');
-      sub.innerHTML = t.items.map((id) =>
-        `<button class="subitem${scene.tool === id ? ' active' : ''}" data-id="${id}">${icon(toolIcon(id))}<span><b>${toolName(id)}</b><small>${money(toolCost(id))}</small></span></button>`).join('');
-      sub.hidden = false;
-      $$('#submenu .subitem').forEach((b) => (b.onclick = () => { BYC.sfx.click(); this.setTool(b.dataset.id); this.closeSub(); }));
-      $$('.tool.group').forEach((b) => b.classList.toggle('open', b.dataset.tool === t.id));
-    },
-    closeSub() { openGroup = null; $('#submenu').hidden = true; $$('.tool.group').forEach((b) => b.classList.remove('open')); },
-    setTool(id) {
-      scene.setTool(id);
-      const grp = ALL_TOOLS[id] || id;
-      $$('.tool').forEach((b) => b.classList.toggle('active', b.dataset.tool === grp));
-      BYC.TOOLBAR.filter((t) => t.items).forEach((t) => {
-        const b = $(`.tool[data-tool="${t.id}"]`);
-        const sel = t.items.includes(id) ? id : null;
-        b.querySelector('img').src = BYC.texURL(scene, sel ? toolIcon(sel) : t.icon);
-        b.querySelector('span').textContent = sel ? toolName(sel).replace('Nhà máy điện', 'NM điện') : t.label;
-      });
-      $('#hint').textContent = BYC.TOOLINFO[id] || '';
-      document.body.classList.toggle('building', id !== 'pan');
-    },
-    refreshUndo(s) {
-      const u = $('.tool[data-tool="undo"]'), r = $('.tool[data-tool="redo"]');
-      if (u) u.disabled = !s.undoStack.length;
-      if (r) r.disabled = !s.redoStack.length;
-    },
-    refreshSpeed() { $$('#speed button').forEach((b) => b.classList.toggle('on', +b.dataset.speed === scene.speed)); },
-    refreshSound(m) { $('#b-sound img').src = BYC.texURL(scene, m ? 'icon_mute' : 'icon_sound'); },
-    refreshAll(s) { this.refreshUndo(s); this.refreshSpeed(); this.jamBadge(s); this.tick(s, true); if (panel) this.renderPanel(); },
+  let level = 'easy', sideSel = '0';
+  const press = (sel, b) => $('sheet-b').querySelectorAll(sel).forEach((x) => x.setAttribute('aria-pressed', x === b));
+  function setup() {
+    open('Chọn trận', `<div><h3>Cấp độ</h3><div class="opts">${HV.LEVELS.map((l) => `<button class="opt lv" data-i="${l.id}" aria-pressed="${l.id === level}"><span>${l.name}<small>${l.note}</small></span><span class="pay">${coin}+${l.coins}</span></button>`).join('')}</div></div><div><h3>Phe của bạn</h3><div class="opts c3">${[['0', 'Sáng'], ['1', 'Tối'], ['r', 'Ngẫu nhiên']].map(([v, n]) => `<button class="opt sd" data-i="${v}" aria-pressed="${v === sideSel}">${n}</button>`).join('')}</div></div><button class="hot go" id="s-go">Vào trận</button><p class="note">Thưởng thêm khi thắng: Vua chưa bị chiếu +${HV.BONUS.calm}, giữ được Hậu +${HV.BONUS.queen}, thắng trong 30 nước +${HV.BONUS.fast}. Hòa được ${HV.BONUS.draw} xu.</p>`);
+    on('.lv', (b) => { level = b.dataset.i; sfx('tap'); press('.lv', b); }); on('.sd', (b) => { sideSel = b.dataset.i; sfx('tap'); press('.sd', b); }); on('#s-go', () => G.start({ mode: 'ai', level, me: sideSel === 'r' ? (Math.random() * 2) | 0 : +sideSel })); $('s-go').focus({ preventScroll: true });
+  }
+  $('b-play').onclick = () => { sfx('tap'); setup(); }; $('b-duo').onclick = () => { sfx('tap'); G.start({ mode: 'duo', level: 'easy', me: 0 }); }; $('b-resume').onclick = () => { sfx('tap'); G.resume(); }; $('b-help').onclick = () => { sfx('tap'); help(); }; $('b-shop').onclick = () => { sfx('tap'); shop(home); };
 
-    // ---------- 4 Hz refresh ----------
-    tick(s, force) {
-      const now = performance.now();
-      if (!force && now - lastTick < 250) return;
-      lastTick = now;
-      const st = s.s.stats, d = s.day(), night = s.night;
-      $('#v-time').textContent = `Ngày ${d} · ${BYC.fmtTime(s.s.minute)}`;
-      $('#ic-time').src = BYC.texURL(s, night ? 'icon_moon' : 'icon_sun');
-      $('#v-money').textContent = money(s.s.money);
-      $('#v-money').classList.toggle('neg', s.s.money < 0);
-      $('#v-count').textContent = st.count || 0;
-      $('#v-pop').textContent = st.pop || 0;
-      $('#v-power').textContent = `${(+st.powerUse || 0).toFixed(1).replace('.0', '')}/${st.powerCap || 0} MW`;
-      $('#s-power').classList.toggle('bad', st.powerUse > st.powerCap);
-      $('#v-happy').textContent = Math.round(s.s.happy) + '%';
-      ['R', 'C', 'I'].forEach((z) => {
-        const v = s.s.demand[z];
-        $(`#d-${z} i`).style.width = v + '%';
-        $(`#d-${z} b`).textContent = v + '%';
-      });
-      if (s.selected) this.carInfo(s, s.selected, true);
-      else if (s.selectedBld) this.bldInfo(s, s.selectedBld);
-      if (panel && (!this._pt || now - this._pt > 1000)) { this._pt = now; this.renderPanel(true); }
-    },
+  // ---------- Thanh trong ván ----------
+  const VAL = [0, 1, 3, 3, 5, 9];
+  U.hud = (G) => {
+    if (!G.cap) return; mood(); const flip = G.mode === 'duo' ? (S.set.spin ? G.C.side : 0) : G.me, me = flip, foe = flip ^ 1, lv = HV.byId(HV.LEVELS, G.level), sum = (s) => G.cap[s].reduce((a, k) => a + VAL[k], 0), diff = sum(me) - sum(foe), chk = G.C.inCheck() && !G.over;
+    const put = (el, s, name, d) => { el.classList.toggle('d', s === 1); el.children[0].src = pic(s ? 'd' : 'l', 'king', chk && G.C.side === s ? 'scare' : 'normal'); el.querySelector('b').textContent = name; el.querySelector('.cap').innerHTML = [...G.cap[s]].sort((a, b) => b - a).map((k) => `<img src="${glyph(HV.KINDS[k])}" alt="${HV.ROLE[HV.KINDS[k]].vn}">`).join('') + (d > 0 ? `<u>+${d}</u>` : ''); };
+    put($('foe'), foe, G.mode === 'duo' ? (foe ? 'Phe tối' : 'Phe sáng') : 'Máy · ' + lv.name, -diff); put($('you'), me, G.mode === 'duo' ? (me ? 'Phe tối' : 'Phe sáng') : 'Bạn', diff);
+    const t = $('turn'), mine = G.mode === 'duo' || G.C.side === G.me; t.textContent = G.over ? 'Hết ván' : chk && mine ? 'Vua bị chiếu' : mine ? (G.mode === 'duo' ? 'Tới lượt' : 'Lượt bạn') : 'Máy đang nghĩ'; t.className = G.over ? '' : chk && mine ? 'warn' : mine ? 'mine' : '';
+    $('t-undo').querySelector('i').textContent = G.mode === 'ai' ? G.undos : ''; $('t-hint').querySelector('i').textContent = G.mode === 'ai' ? G.hints : ''; $('t-undo').disabled = !G.myTurn() || G.C.plies < (G.mode === 'ai' ? 2 : 1); $('t-hint').disabled = !G.myTurn();
+  };
+  $('t-undo').onclick = () => G.undo(); $('t-hint').onclick = () => G.askHint(); $('t-view').onclick = () => { sfx('tap'); G.top = !G.top; G.defaultView(); U.toast(G.top ? 'Nhìn từ trên xuống' : 'Góc nhìn 3D. Kéo để xoay, chụm để phóng to'); };
+  $('t-log').onclick = () => { sfx('tap'); const l = G.log; let h = ''; for (let i = 0; i < l.length; i += 2) h += `<span>${i / 2 + 1}.</span><b>${esc(l[i])}</b><b>${esc(l[i + 1] || '')}</b>`; open('Nước đi', l.length ? `<div class="log">${h}</div><p class="note">V Vua, H Hậu, X Xe, T Tượng, M Mã. Dấu x là ăn quân, + là chiếu, # là chiếu hết.</p>` : '<p>Chưa có nước đi nào.</p>'); const b = $('sheet-b'); b.scrollTop = b.scrollHeight; };
+  $('b-menu').onclick = () => { sfx('tap'); menu(); };
+  function toggles() { return [['music', 'Nhạc nền', ''], ['sound', 'Tiếng hiệu ứng', ''], ['anim', 'Hoạt cảnh', 'Màn mở trận và chiêu ăn quân. Tắt để chơi nhanh hơn'], ['badges', 'Ký hiệu quân cờ', 'Huy hiệu nhỏ cho biết đó là quân gì'], ['spin', 'Xoay bàn theo lượt', 'Dùng khi chơi 2 người'], ['lite', 'Đồ họa nhẹ', 'Cho máy yếu hoặc bị nóng']].map(([k, n, d]) => `<label class="sw"><span>${n}${d ? `<small>${d}</small>` : ''}</span><input type="checkbox" id="set-${k}" ${S.set[k] ? 'checked' : ''}></label>`).join(''); }
+  function apply() { HV.sfx.on = S.set.sound; MU.enable(S.set.music); $('b-music').setAttribute('aria-pressed', S.set.music); A.quick = !S.set.anim; A.badges = S.set.badges; if (St.lite !== S.set.lite) { St.quality(S.set.lite); A.inkAll(!S.set.lite); if (St.world) St.world.ink.visible = !S.set.lite; } St.wake(); }
+  $('b-music').onclick = () => { S.set.music = !S.set.music; S.saveSet(); apply(); sfx('tap'); U.toast(S.set.music ? 'Đã bật nhạc' : 'Đã tắt nhạc'); };
+  function menu() {
+    open('Tạm nghỉ', `<div class="two"><button class="hot" id="m-back">Chơi tiếp</button><button id="m-home">Trang chủ</button><button id="m-shop">Cửa hàng</button><button id="m-help">Cách chơi</button></div><div>${toggles()}</div>${G.over ? '' : '<button id="m-resign">Đầu hàng</button>'}`);
+    on('#m-back', () => shut()); on('#m-home', home); on('#m-shop', () => shop(back)); on('#m-help', help); let sure = false; on('#m-resign', (b) => { if (!sure) { sure = true; b.textContent = 'Bấm lần nữa để đầu hàng'; b.classList.add('hot'); } else { shut(true); G.resign(); } });
+    $('sheet-b').querySelectorAll('input').forEach((i) => { i.onchange = () => { S.set[i.id.slice(4)] = i.checked; S.saveSet(); apply(); sfx('tap'); }; });
+  }
+  function back() { where = 'game'; P = null; A.style = style(); if (St.board !== board()) St.setBoard(board()); A.sync(G.C); St.shotEnd(); $('hud').hidden = false; inset(); G.defaultView(); St.rig.snap = true; G.refresh(); if (St.world) St.world.ink.visible = !S.set.lite; }
 
-    jamBadge(s) {
-      const n = s.s.jams.length - seenJams;
-      const b = $('#b-jams .badge');
-      b.textContent = n > 9 ? '9+' : n;
-      b.hidden = n <= 0;
-    },
+  // ---------- Cách chơi ----------
+  function help() { open('Cách chơi', `<p>Luật cờ vua giữ nguyên, chỉ khác là mỗi quân là một nhân vật. <b>Bảo vệ Vua của bạn</b> và dồn Vua đối thủ tới đường cùng.</p><p>Chạm vào nhân vật để chọn, chấm xanh là ô đi được, vòng đỏ là quân ăn được. Kéo để xoay bàn cờ, chụm hai ngón để phóng to.</p>${['king', 'queen', 'rook', 'bishop', 'knight', 'pawn'].map((k) => `<div class="hero"><img src="${pic('l', k, k === 'king' ? 'happy' : 'normal')}" alt=""><p><b>${HV.ROLE[k].vn}</b> <small>${HV.ROLE[k].title}</small><br>${HV.ROLE[k].move}</p></div>`).join('')}<div><h3>Nước đặc biệt</h3><p>Nhập thành: khi Vua và Xe chưa đi, chọn Vua rồi chạm ô cách 2 ô về phía Xe. Bắt Tốt qua đường và phong cấp cũng có đủ.</p></div><div><h3>Kiếm xu</h3><p>Thắng máy để nhận xu, cấp càng khó xu càng nhiều. Dùng xu mở bàn cờ và bộ nhân vật mới trong Cửa hàng.</p></div>`); }
 
-    // ---------- info card (car / building) ----------
-    carInfo(s, car) {
-      const box = $('#info');
-      if (!car) { if (!s.selectedBld) box.hidden = true; return; }
-      box.hidden = false;
-      const left = Math.max(0, car.path.length - (car.wps[Math.min(car.wi, car.wps.length - 1)] || { ti: 0 }).ti);
-      const kinds = { car: 'Xe con', truck: 'Xe tải', fire: 'Xe cứu hỏa' };
-      let cargo = '';
-      if (car.job && car.job.type === 'deliver') cargo = `Chở ${car.job.qty} ${{ iron: 'quặng sắt', stone: 'đá', goods: 'hàng hóa' }[car.job.res]} · ${money(car.job.qty * car.job.price)}${car.job.dst && car.job.res === 'goods' ? ' (giá nội địa +20%)' : ''}`;
-      if (car.job && car.job.type === 'import') cargo = `Hàng nhập khẩu · ${car.job.qty} đơn vị`;
-      if (car.job && car.job.type === 'fire') cargo = 'Đang đi chữa cháy!';
-      const status = car.atLight ? 'Đang dừng đèn đỏ' : car.jam ? 'Đang kẹt xe' : car.wait > 0.5 ? 'Đang chờ' : 'Đang chạy';
-      $('#info-title').textContent = `${kinds[car.kind]} #${car.id}`;
-      $('#info-body').innerHTML =
-        `<div class="route"><span>${esc(car.from.name)}</span><span class="arrow">→</span><span>${esc(car.to.name)}</span></div>` +
-        (cargo ? `<div>${esc(cargo)}</div>` : '') +
-        `<div class="muted">Lộ trình A*: ${car.path.length} ô · còn ${left} ô · ${status}</div>`;
-    },
+  // ---------- Cửa hàng: xem thử ngay trên cảnh 3D ----------
+  const thumb = {}; function boardThumb(cv, b) { const x = cv.getContext('2d'), W = (cv.width = 264), H = (cv.height = 164); const g = x.createLinearGradient(0, 0, 0, H); b.sky.forEach((c, i) => g.addColorStop(i / 2, c)); x.fillStyle = g; x.fillRect(0, 0, W, H); x.translate(W / 2, 98); const s = 27, pt = (i, k) => [(i - k) * s, (i + k - 4) * s * 0.52]; const quad = (a, c, col, y) => { x.fillStyle = col; x.beginPath(); a.forEach((q, i) => x[i ? 'lineTo' : 'moveTo'](q[0], q[1] + (y || 0))); x.fill(); }; const e = 0.35; quad([pt(-e, -e), pt(4 + e, -e), pt(4 + e, 4 + e), pt(-e, 4 + e)], 0, b.edge, 13); quad([pt(-e, -e), pt(4 + e, -e), pt(4 + e, 4 + e), pt(-e, 4 + e)], 0, b.frame, 0); for (let i = 0; i < 4; i++) for (let k = 0; k < 4; k++) quad([pt(i, k), pt(i + 1, k), pt(i + 1, k + 1), pt(i, k + 1)], 0, (i + k) % 2 ? b.b : b.a); }
+  const SHOW = [['l', 'king', -0.48, 0.62, 0.12], ['d', 'king', 0.48, 0.62, -0.12], ['l', 'queen', -1.22, 0.25, 0.2], ['d', 'queen', 1.22, 0.25, -0.2], ['l', 'rook', -0.86, -0.62, 0.1], ['d', 'knight', 0.86, -0.62, -0.3], ['l', 'pawn', 0, -0.35, 0]];
+  function shop(ret) {
+    const wasGame = where === 'game'; where = 'shop'; $('home').hidden = true; $('hud').hidden = true; $('coins').hidden = false; A.marks({}); let selS = S.w.style, selB = S.w.board;
+    const draw = () => {
+      const list = tab === 's' ? HV.STYLES : HV.BOARDS, k = tab, sel = tab === 's' ? selS : selB, it = HV.byId(list, sel), has = S.has(k, sel), eq = (tab === 's' ? S.w.style : S.w.board) === sel, lack = it.price - S.coins(), sc = $('sheet-b').querySelector('.goods'), x = sc && sc.dataset.t === tab ? sc.scrollLeft : 0, y = x || (sc && sc.dataset.t === tab) ? $('sheet-b').scrollTop : 0;
+      open('Cửa hàng', `<div class="tabs" role="tablist"><button role="tab" data-t="s" aria-selected="${tab === 's'}">Nhân vật</button><button role="tab" data-t="b" aria-selected="${tab === 'b'}">Bàn cờ</button></div><div class="goods" data-t="${tab}">${list.map((g) => `<button class="good" data-i="${g.id}" aria-pressed="${g.id === sel}">${tab === 's' ? `<span class="pic"><img src="${pic('l', 'queen', 'normal', g)}" alt=""><img src="${pic('d', 'king', 'normal', g)}" alt=""></span>` : `<canvas data-b="${g.id}"></canvas>`}<b>${g.name}</b>${S.has(k, g.id) ? `<span class="pay tag">${(tab === 's' ? S.w.style : S.w.board) === g.id ? 'Đang dùng' : 'Đã có'}</span>` : `<span class="pay">${coin}${g.price}</span>`}</button>`).join('')}</div><button class="hot go" id="sh-go" ${eq || (!has && lack > 0) ? 'disabled' : ''}>${eq ? 'Đang dùng' : has ? 'Dùng ' + (tab === 's' ? 'bộ này' : 'bàn này') : lack > 0 ? `Còn thiếu ${lack} xu` : `Mở khóa với ${it.price} xu`}</button><p class="note">${it.note}. ${has ? '' : lack > 0 ? 'Thắng máy để kiếm thêm xu nhé.' : 'Bạn đang xem thử.'}</p>`, { clear: true, close: () => { P = null; ret(); } });
+      const s2 = $('sheet-b').querySelector('.goods'); s2.scrollLeft = x; $('sheet-b').scrollTop = y; $('sheet-b').querySelectorAll('canvas').forEach((c) => boardThumb(c, HV.byId(HV.BOARDS, c.dataset.b)));
+      on('[data-t]', (b) => { if (b.dataset.t !== tab) { tab = b.dataset.t; sfx('tap'); draw(); scene(); } }); on('.good', (b) => { if (tab === 's') selS = b.dataset.i; else selB = b.dataset.i; sfx('pick'); draw(); scene(); });
+      on('#sh-go', () => { if (!has) { if (!S.buy(k, sel)) return; coins(true); sfx('promote'); U.banner('MỞ KHÓA!'); } else sfx('tap'); S.equip(k, sel); draw(); if (tab === 's') { (A.extra || []).forEach((h) => { h.face('happy'); h.hop = true; }); } });
+    };
+    const scene = () => { const st = HV.byId(HV.STYLES, selS), b = HV.byId(HV.BOARDS, selB); A.style = st; if (St.board !== b) St.setBoard(b); if (St.world) St.world.ink.visible = !S.set.lite; if (tab === 's') { St.light(0, 1); A.troupe(SHOW.map(([team, kind, x, z, r]) => ({ team, kind, x, z, r }))); P = pose(); } else { P = null; const c = createChess(); A.sync(c); St.shotEnd(); inset(); const r = St.rig; r.gaz = r.az = 0.5; r.gel = r.el = 0.72; r.gzoom = r.zoom = St.W < St.H ? 1.12 : 1.05; r.snap = true; } };
+    draw(); requestAnimationFrame(() => { scene(); }); void wasGame;
+  }
 
-    bldInfo(s, b) {
-      const box = $('#info');
-      if (!b) { if (!s.selected) box.hidden = true; return; }
-      if (!s.byId.has(b.id)) { s.selectBld(null); return; }
-      box.hidden = false;
-      const def = BYC.B[b.type], rows = [];
-      const flag = (ok, yes, no) => `<span class="${ok ? 'ok' : 'bad'}">${ok ? yes : no}</span>`;
-      rows.push(`<div class="tags">${flag(b.access, 'Có đường', 'Không có đường')} ${def.power ? flag(b.powered, `Có điện · ${def.power} MW`, 'Mất điện') : ''} ${b.access ? flag(b.outside, 'Nối ngoại thành', 'Chưa nối ngoại thành') : ''}</div>`);
-      if (b.fire) rows.push(`<div class="bad">🔥 Đang cháy! Còn ${Math.ceil(b.fire.left)}s · ${b.fire.truck ? 'xe cứu hỏa đang tới' : 'chưa có xe cứu hỏa'}</div>`);
-      const e = Math.round(s.eff(b) * 100);
-      switch (b.type) {
-        case 'house': rows.push(`Cư dân: <b>${b.pop}/${C.housePop}</b> · Thuế/giờ: ${money(b.pop * C.resTax * s.s.taxes.R)}`); break;
-        case 'shop': rows.push(`Hàng hóa: <b>${Math.floor(b.st.goods)}</b> (đang tới: ${b.inc.goods}) · Hiệu suất ${e}%`); break;
-        case 'cafe': rows.push(`Lãi hôm nay cho Thị trưởng: <b>${money(b.profitToday || 0)}</b> · Hiệu suất ${e}%`); break;
-        case 'factory': rows.push(`Kho: sắt ${b.st.iron.toFixed(0)} · đá ${b.st.stone.toFixed(0)} · hàng ${Math.floor(b.st.goods)}`, `Hiệu suất ${e}% · Doanh thu: ${money(b.sales || 0)}`); break;
-        case 'ironmine': case 'stonemine': { const r = b.type === 'ironmine' ? 'iron' : 'stone'; rows.push(`Kho quặng: <b>${Math.floor(b.st[r])}</b>/12 · Hiệu suất ${e}% · Doanh thu: ${money(b.sales || 0)}`); break; }
-        case 'coal': case 'solar': rows.push(`Phát điện: <b>${def.supply} MW</b> · Bảo trì ${money(def.upkeep)}/ngày`); break;
-        case 'fire': rows.push(`Bán kính phục vụ ${C.fireRadius} ô · ${b.busy ? 'Xe đang làm nhiệm vụ' : 'Sẵn sàng'}`); break;
-        case 'park': rows.push('Tăng hài lòng cho nhà trong bán kính 6 ô'); break;
-      }
-      if (b.type !== 'park' && b.type !== 'solar' && b.type !== 'coal') rows.push(`<span class="muted">${s.covered(b) ? 'Trong vùng phủ cứu hỏa' : 'Ngoài vùng phủ cứu hỏa'}</span>`);
-      $('#info-title').textContent = b.name;
-      $('#info-body').innerHTML = rows.map((r) => `<div>${r}</div>`).join('');
-    },
+  // ---------- Phong cấp ----------
+  U.promo = (sd) => new Promise((r) => { let done = false; const fin = (k) => { if (!done) { done = true; r(k); } }; open('Phong cấp cho Tốt', `<div class="opts c4">${[5, 4, 3, 2].map((k) => `<button class="opt" data-k="${k}"><img src="${pic(sd ? 'd' : 'l', HV.KINDS[k], 'happy')}" alt="">${HV.ROLE[HV.KINDS[k]].vn}</button>`).join('')}</div>`, { close: () => fin(0) }); on('.opt', (b) => { fin(+b.dataset.k); shut(true); }); });
 
-    // ---------- side panel ----------
-    openPanel(kind) {
-      BYC.sfx.page();
-      if (panel === kind) return this.closePanel();
-      panel = kind;
-      $$('.side-btns button').forEach((b) => b.classList.toggle('on', b.id === 'b-' + kind));
-      $('#panel').hidden = false;
-      if (kind === 'jams') { seenJams = scene.s.jams.length; this.jamBadge(scene); }
-      this.renderPanel();
-    },
-    closePanel() { panel = null; $('#panel').hidden = true; $$('.side-btns button').forEach((b) => b.classList.remove('on')); },
-    renderPanel(live) {
-      if (!panel) return;
-      const body = $('#panel-body');
-      if (live && body.contains(document.activeElement) && document.activeElement.tagName === 'INPUT') return;
-      const st = body.scrollTop;
-      if (panel === 'report') { $('#panel-title').textContent = 'Báo cáo thu nhập'; body.innerHTML = this.reportHTML(); }
-      if (panel === 'mayor') { $('#panel-title').textContent = 'Văn phòng Thị trưởng'; body.innerHTML = this.mayorHTML(); this.bindMayor(); }
-      if (panel === 'jams') { $('#panel-title').textContent = 'Nhật ký kẹt xe'; body.innerHTML = this.jamsHTML(); this.bindJams(); }
-      body.scrollTop = st;
-      $$('#panel [data-filter]').forEach((b) => (b.onclick = () => { reportFilter = b.dataset.filter; BYC.sfx.click(); this.renderPanel(); }));
-    },
+  // ---------- Chữ truyện tranh, linh hồn bay về khay ----------
+  A.onHit = (w, p, h, v) => { const [x, y] = St.project(p), n = G.lastCap ? G.lastCap.combo : 1, d = document.createElement('div'); d.className = 'word' + (n > 1 ? ' combo' : ''); d.innerHTML = n > 1 ? `LIÊN HOÀN ×${n}<small>Hạ ${HV.ROLE[v.kind].vn}</small>` : `${w}<small>Hạ ${HV.ROLE[v.kind].vn}</small>`; const m = Math.min(130, St.W * 0.32); d.style.left = St.clamp(x, m, St.W - m) + 'px'; d.style.top = St.clamp(y - 30, 110, St.H - 180) + 'px'; body.append(d); if (n > 1) sfx('combo', n); setTimeout(() => d.remove(), 950); };
+  A.onSoul = (v, p) => { const el = G.lastCap && where === 'game' ? ($('you').classList.contains('d') === (G.lastCap.sd === 1) ? $('you') : $('foe')) : null; if (!el || St.reduce) { if (el) U.hud(G); return; } const [x, y] = St.project(p), t = el.querySelector('.cap').getBoundingClientRect(), i = new Image(); i.className = 'soul'; i.src = pic(v.team, v.kind, 'hurt'); i.style.left = x + 'px'; i.style.top = y + 'px'; body.append(i); const dx = t.left + 20 - x, dy = t.top + 8 - y, a = i.animate([{ transform: 'scale(.2)', opacity: 0 }, { transform: 'translate(0,-34px) scale(1.15)', opacity: 1, offset: 0.35 }, { transform: `translate(${dx * 0.5}px,${dy * 0.5 - 60}px) scale(.8)`, offset: 0.7 }, { transform: `translate(${dx}px,${dy}px) scale(.25)`, opacity: 0.9 }], { duration: 850, easing: 'ease-in-out' }); a.onfinish = () => { i.remove(); if (where === 'game') U.hud(G); }; };
 
-    reportHTML() {
-      const s = scene.s, d = scene.day();
-      const days = reportFilter === 'today' ? [d] : reportFilter === 'yesterday' ? [d - 1] : Object.keys(s.ledger).map(Number);
-      const cat = {}, fac = {};
-      days.forEach((k) => {
-        const e = s.ledger[k];
-        if (!e) return;
-        for (const c in e.cat) cat[c] = (cat[c] || 0) + e.cat[c];
-        for (const id in e.fac) { const f = e.fac[id]; (fac[id] = fac[id] || { n: f.n, t: f.t, a: 0 }).a += f.a; }
-      });
-      const inc = Object.entries(cat).filter(([, v]) => v > 0), exp = Object.entries(cat).filter(([, v]) => v < 0);
-      const sum = (a) => a.reduce((x, [, v]) => x + v, 0);
-      const ti = sum(inc), te = sum(exp);
-      const row = (label, v, extra) => `<div class="row"><span>${extra || ''}${esc(label)}</span><b class="${v < 0 ? 'neg' : 'pos'}">${v < 0 ? '' : '+'}${money(v)}</b></div>`;
-      const facs = Object.values(fac).sort((a, b) => b.a - a.a);
-      const typeIcon = (t) => icon(BYC.B[t] ? BYC.B[t].tex + '0' : 'house0');
-      const hasYesterday = !!s.ledger[d - 1];
-      return `
-        <div class="tabs">
-          <button data-filter="today" class="${reportFilter === 'today' ? 'on' : ''}">Hôm nay</button>
-          <button data-filter="yesterday" class="${reportFilter === 'yesterday' ? 'on' : ''}">Hôm qua</button>
-          <button data-filter="all" class="${reportFilter === 'all' ? 'on' : ''}">Tất cả</button>
-        </div>
-        <div class="kpis">
-          <div><small>Thu</small><b class="pos">${money(ti)}</b></div>
-          <div><small>Chi</small><b class="neg">${money(te)}</b></div>
-          <div><small>Lãi/Lỗ</small><b class="${ti + te < 0 ? 'neg' : 'pos'}">${money(ti + te)}</b></div>
-        </div>
-        ${reportFilter === 'yesterday' && !hasYesterday ? '<p class="muted">Chưa có dữ liệu hôm qua.</p>' : ''}
-        <h4>Nguồn thu</h4>${inc.length ? inc.sort((a, b) => b[1] - a[1]).map(([k, v]) => row(BYC.CATS[k], v)).join('') : '<p class="muted">Chưa có nguồn thu.</p>'}
-        <h4>Chi phí</h4>${exp.length ? exp.sort((a, b) => a[1] - b[1]).map(([k, v]) => row(BYC.CATS[k], v)).join('') : '<p class="muted">Chưa có chi phí.</p>'}
-        <h4>Theo cơ sở <small class="muted">(thuế thu được)</small></h4>
-        ${facs.length ? facs.slice(0, 40).map((f) => row(f.n, f.a, typeIcon(f.t))).join('') : '<p class="muted">Chưa có cơ sở nào tạo thu nhập.</p>'}
-        ${facs.length > 40 ? `<p class="muted">… và ${facs.length - 40} cơ sở khác</p>` : ''}`;
+  // ---------- Lớp phim khi chiếu hết ----------
+  U.cine = { start: () => { clearTimeout(calmT); MU.go('finale', 0.15); MU.ready(G.mode === 'ai' && G.res.win !== G.me ? 'lose' : 'win'); body.classList.add('cine'); $('b-skip').hidden = false; U.banner('CHIẾU HẾT!', G.mode === 'ai' && G.C.side === G.me); }, line: (s) => { $('line').textContent = s; $('line').classList.add('on'); }, skill: (h) => { $('line').classList.remove('on'); $('skill').children[0].textContent = HV.ROLE[h.kind].vn + ' · ' + HV.ROLE[h.kind].title; $('skill').children[1].textContent = HV.ROLE[h.kind].skill; body.classList.add('sk'); }, skillOff: () => body.classList.remove('sk'), flash: () => { MU.hit(); const f = $('flash'); f.className = ''; void f.offsetWidth; f.className = 'on'; }, end: () => { body.classList.remove('sk'); $('line').classList.remove('on'); $('b-skip').hidden = true; } };
+  $('b-skip').onclick = () => { St.skip = true; St.speed = 1; };
+  // ---------- Mở trận: hai Vua đối mặt ----------
+  const later = (ms, f) => { let done = false; const g = () => { if (!done) { done = true; f(); } }; setTimeout(g, ms); return g; };
+  U.intro = {
+    start: (G) => {
+      const v = $('vs'), foe = G.mode === 'duo' ? 1 : G.me ^ 1, nm = (s) => (G.mode === 'duo' ? (s ? 'Phe tối' : 'Phe sáng') : s === foe ? 'Máy · ' + HV.byId(HV.LEVELS, G.level).name : 'Bạn'); body.classList.add('cine'); $('b-skip').hidden = false;
+      [0, 1].forEach((s) => { const el = v.children[s]; el.children[0].src = St.portrait(style(), s ? 'd' : 'l', 'king', 'angry', 640); el.children[1].textContent = nm(s); }); v.className = foe ? '' : 'flip'; v.hidden = false; sfx('whoosh'); setTimeout(() => { if (!v.hidden && !St.skip) { sfx('boom'); sfx('slash'); } }, 430);
     },
+    open: () => { const v = $('vs'); v.classList.add('out'); sfx('whoosh'); setTimeout(() => { v.hidden = true; }, 420); },
+    end: () => { body.classList.remove('cine'); $('b-skip').hidden = true; U.banner('VÀO TRẬN!'); sfx('promote'); },
+    stop: () => { $('vs').hidden = true; body.classList.remove('cine'); $('b-skip').hidden = true; },
+  };
 
-    mayorHTML() {
-      const s = scene.s, d = scene.day();
-      const nextElection = s.electionsOff ? null : Math.ceil(d / C.termDays) * C.termDays + 1;
-      const minsLeft = nextElection ? (nextElection - 1) * 1440 - s.minute : 0;
-      const h = Math.round(s.happy);
-      const mood = h >= 70 ? 'Rất hài lòng' : h >= 50 ? 'Hài lòng' : h >= 35 ? 'Bất mãn' : 'Phẫn nộ';
-      const cafes = scene.blds().filter((b) => b.type === 'cafe');
-      const slider = (k, label) => `
-        <label class="slider"><span>${label}</span><input type="range" min="0" max="20" step="1" value="${s.taxes[k]}" data-tax="${k}"><b id="tax-${k}">${s.taxes[k]}%</b></label>`;
-      return `
-        <div class="kpis">
-          <div><small>Hài lòng</small><b class="${h < 50 ? 'neg' : 'pos'}">${h}%</b><small>${mood}</small></div>
-          <div><small>Nhiệm kỳ</small><b>${s.term}</b><small>${s.electionsOff ? 'Chế độ tự do' : `Bầu cử sau ${Math.floor(minsLeft / 1440)}n ${Math.floor((minsLeft % 1440) / 60)}g`}</small></div>
-          <div><small>Thăm dò</small><b class="${h < 50 ? 'neg' : 'pos'}">${s.stats.pop < 20 ? '—' : h + '%'}</b><small>${s.stats.pop < 20 ? 'Chưa đủ dân' : h >= 50 ? 'Sẽ thắng' : 'Nguy cơ thua'}</small></div>
-        </div>
-        <div class="meter"><i style="width:${h}%"></i><span style="left:50%"></span></div>
-        <h4>Điều gì ảnh hưởng đến dân? <small class="muted">(mục tiêu ${s.happyTarget ?? h}%)</small></h4>
-        ${(s.happyParts || []).map((p) => `<div class="row"><span>${esc(p.label)}</span><b class="${p.v < 0 ? 'neg' : 'pos'}">${p.v > 0 ? '+' : ''}${p.v}</b></div>`).join('') || '<p class="muted">Xây nhà và chờ dân đến.</p>'}
-        <h4>Thuế suất</h4>
-        ${slider('R', 'Nhà ở')}${slider('C', 'Thương mại')}${slider('I', 'Công nghiệp')}
-        <p class="muted">Thuế cao giúp tăng thu nhưng giảm nhu cầu và độ hài lòng. Mặc định 9%.</p>
-        ${s.lastVote ? `<p>Bầu cử gần nhất (ngày ${s.lastVote.day}): <b class="${s.lastVote.win ? 'pos' : 'neg'}">${s.lastVote.vote}% ủng hộ</b></p>` : ''}
-        <h4>Tài sản riêng của Thị trưởng</h4>
-        <div class="row"><span>Tiền cá nhân</span><b>${money(s.personal)}</b></div>
-        ${cafes.map((c) => `<div class="row"><span>${icon('cafe0')}${esc(c.name)}</span><b class="pos">+${money(c.profitToday || 0)} hôm nay</b></div>`).join('')}
-        <div class="btnrow col">
-          <button class="btn" id="m-biz" ${cafes.length >= 3 ? 'disabled' : ''}>Mở doanh nghiệp riêng · ${money(BYC.B.cafe.cost)}</button>
-          <button class="btn ghost" id="m-donate">Quyên góp 1.000$ cho thành phố</button>
-        </div>
-        <p class="muted">Quán cà phê riêng sinh lãi vào túi Thị trưởng, nhưng dư luận sẽ giảm hài lòng một chút.</p>`;
-    },
-    bindMayor() {
-      $$('#panel [data-tax]').forEach((inp) => {
-        inp.oninput = () => { scene.setTax(inp.dataset.tax, +inp.value); $('#tax-' + inp.dataset.tax).textContent = inp.value + '%'; };
-        inp.onchange = () => { BYC.sfx.click(); this.renderPanel(); };
-      });
-      const biz = $('#m-biz');
-      if (biz) biz.onclick = () => { this.closePanel(); this.setTool('cafe'); this.toast('Chọn ô cạnh đường để mở quán cà phê của bạn', 'info'); };
-      $('#m-donate').onclick = () => { scene.donate(1000); this.renderPanel(); };
-    },
-
-    jamsHTML() {
-      const s = scene.s;
-      if (!s.jams.length) return '<p class="muted">Chưa có vụ kẹt xe nào. Kẹt xe được ghi lại khi một xe phải đứng chờ quá lâu (không tính chờ đèn đỏ).</p>';
-      const near = (j) => {
-        let best = null, bd = 9;
-        scene.blds().forEach((b) => { const d = Math.abs(b.x - j.x) + Math.abs(b.y - j.y); if (d < bd) { bd = d; best = b; } });
-        return best ? `gần ${best.name}` : `ô (${j.x}, ${j.y})`;
-      };
-      return `<p class="muted">Chạm vào một dòng để đến vị trí. Mẹo: dùng vòng xuyến/đèn giao thông và mở thêm đường song song.</p>` +
-        s.jams.map((j, i) => `<button class="jam" data-j="${i}"><span class="t">Ngày ${Math.floor(j.minute / 1440) + 1} · ${BYC.fmtTime(j.minute)}</span><span>Kẹt xe ${esc(near(j))}</span><b>${j.n} xe</b></button>`).join('') +
-        '<div class="btnrow"><button class="btn ghost" id="j-clear">Xóa nhật ký</button></div>';
-    },
-    bindJams() {
-      $$('#panel .jam').forEach((b) => (b.onclick = () => { const j = scene.s.jams[+b.dataset.j]; scene.focusTile(j.x, j.y); scene.jamMarks = scene.jamMarks || new Map(); scene.jamMarks.set(j.x + ',' + j.y, 8); }));
-      const c = $('#j-clear');
-      if (c) c.onclick = () => { scene.s.jams = []; seenJams = 0; this.jamBadge(scene); this.renderPanel(); };
-    },
-
-    // ---------- toasts ----------
-    toast(msg, type, focus) {
-      const box = $('#toasts');
-      if (!box) return;
-      const el = document.createElement('div');
-      el.className = 'toast ' + (type || 'info');
-      el.innerHTML = `<span>${esc(msg)}</span>` + (focus ? '<button>Xem</button>' : '');
-      if (focus) el.querySelector('button').onclick = () => { scene.focusTile(focus.x, focus.y); const b = scene.bldAt(focus.x, focus.y); if (b) scene.selectBld(b); el.remove(); };
-      box.prepend(el);
-      while (box.children.length > 4) box.lastChild.remove();
-      setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 400); }, type === 'fire' ? 7000 : 3800);
-    },
-
-    // ---------- modals ----------
-    modal(html, onBind) {
-      $('#modal').hidden = false;
-      $('#modal .card').innerHTML = html;
-      $('#modal .card').scrollTop = 0;
-      if (onBind) onBind($('#modal .card'));
-    },
-    closeModal() { $('#modal').hidden = true; },
-    confirm(title, text, ok, fn) {
-      this.modal(`<h3>${esc(title)}</h3><p>${esc(text)}</p><div class="btnrow"><button class="btn ghost" data-a="no">Hủy</button><button class="btn" data-a="ok">${esc(ok)}</button></div>`, (c) => {
-        c.querySelector('[data-a=no]').onclick = () => this.closeModal();
-        c.querySelector('[data-a=ok]').onclick = () => { this.closeModal(); fn(); };
-      });
-    },
-
-    election(s, r) {
-      if (r.win) {
-        this.modal(`<div class="big">🎉</div><h3>Tái đắc cử!</h3>
-          <p>${r.contested ? `Bạn nhận được <b class="pos">${r.vote}%</b> phiếu ủng hộ.` : 'Thành phố còn nhỏ, chưa có đối thủ, bạn tiếp tục tại vị.'}</p>
-          <p>Trợ cấp nhiệm kỳ mới: <b class="pos">+${money(r.grant)}</b>. Bắt đầu nhiệm kỳ ${s.s.term}.</p>
-          <div class="btnrow"><button class="btn" data-a="ok">Tiếp tục</button></div>`, (c) => (c.querySelector('[data-a=ok]').onclick = () => this.closeModal()));
-      } else {
-        this.modal(`<div class="big">🗳️</div><h3>Bạn đã thất cử</h3>
-          <p>Chỉ <b class="neg">${r.vote}%</b> dân ủng hộ. Hãy xem bảng Thị trưởng để biết vì sao dân không hài lòng.</p>
-          <div class="btnrow col">
-            <button class="btn" data-a="new">Chơi mới</button>
-            <button class="btn ghost" data-a="load">Tải bản lưu</button>
-            <button class="btn ghost" data-a="free">Tiếp tục ở chế độ tự do (không bầu cử)</button>
-          </div>`, (c) => {
-          c.querySelector('[data-a=new]').onclick = () => { this.closeModal(); s.newGame(); s.speed = 1; this.refreshSpeed(); };
-          c.querySelector('[data-a=load]').onclick = () => { this.closeModal(); s.loadGame(); s.speed = 1; this.refreshSpeed(); };
-          c.querySelector('[data-a=free]').onclick = () => { this.closeModal(); s.s.electionsOff = true; s.speed = 1; this.refreshSpeed(); };
-        });
-      }
-      this.refreshSpeed();
-    },
-
-    help() {
-      BYC.sfx.page();
-      const sec = (t, body) => `<details><summary>${t}</summary><div>${body}</div></details>`;
-      this.modal(`<h3>Cách chơi Build Your City</h3>
-        ${sec('🏗️ Xây dựng cơ bản', `<p>Chọn công cụ ở thanh dưới, chạm hoặc kéo trên bản đồ để xây. Mọi công trình phải <b>sát đường</b> mới hoạt động. Đường cao tốc ở mép trái là lối ra <b>ngoại thành</b> để xuất nhập khẩu.</p><p>Hoàn tác/Làm lại hoàn lại hoặc trừ lại tiền xây dựng. Kéo bản đồ bằng công cụ <b>Xem</b> (hoặc chuột phải), zoom bằng con lăn hoặc chụm 2 ngón.</p>`)}
-        ${sec('📊 Nhu cầu Nhà ở / Cửa hàng / Công nghiệp', `<p><b>Nhà ở</b> tăng khi có nhiều việc làm, dân hài lòng và thuế thấp. Nhu cầu cao thì nhà đầy người nhanh (tối đa 4 người/nhà).</p><p><b>Cửa hàng</b> tăng khi dân số đông so với số cửa hàng (khoảng 18 dân/cửa hàng).</p><p><b>Công nghiệp</b> tăng khi cửa hàng cần hàng và nhà máy cần nguyên liệu. Nhu cầu cũng ảnh hưởng hiệu suất cơ sở.</p>`)}
-        ${sec('⛏️ Tài nguyên và chuỗi cung ứng', `<p><b>Mỏ sắt</b> chỉ đặt trên đốm quặng nâu đỏ, <b>Mỏ đá</b> trên đốm xám. Mỏ khai thác rồi xe tải chở 4 đơn vị đến <b>Nhà máy</b> gần nhất (nếu không có thì xuất khẩu).</p><p>Nhà máy dùng 1 sắt + 1 đá để làm hàng hóa, rồi chở đến <b>Cửa hàng</b>. Bán cho cửa hàng trong thành phố được trả <b>thêm 20%</b> so với xuất khẩu. Cửa hàng thiếu hàng sẽ nhập từ ngoại thành.</p><p>Thành phố thu <b>thuế công nghiệp</b> trên mỗi chuyến hàng và <b>thuế thương mại</b> khi cửa hàng bán cho dân.</p>`)}
-        ${sec('⚡ Điện', `<p>Mỗi công trình tiêu thụ điện (nhà 0,5 MW, cửa hàng 1, mỏ 2, nhà máy 3). Nhà máy điện cho 40 MW, điện mặt trời 12 MW. Nếu thiếu điện, <b>nhà ở bị cắt điện trước</b> (dân sẽ dọn đi), sau đó đến các cơ sở xây sau cùng.</p>`)}
-        ${sec('🔥 Cháy và cứu hỏa', `<p>Thỉnh thoảng công trình bốc cháy (nhà máy dễ cháy hơn). Đồng hồ đếm ngược hiện trên công trình. Trạm cứu hỏa trong bán kính 12 ô sẽ gửi xe theo đường bộ đến dập lửa. Hết giờ thì công trình cháy rụi. Vùng có trạm cứu hỏa cũng ít cháy hơn.</p>`)}
-        ${sec('🚦 Giao thông', `<p>Xe tìm đường bằng thuật toán <b>A*</b> và chạy bên phải. Giờ cao điểm 6–9h và 16–19h đông xe nhất. <b>Đèn giao thông</b> và <b>Vòng xuyến</b> đặt ở ngã 3/ngã 4. Xe vào vòng xuyến phải nhường xe đang trong vòng.</p><p>Xe đứng chờ quá lâu sẽ được ghi vào <b>Nhật ký kẹt xe</b>, và kẹt xe làm giảm độ hài lòng. Chạm vào xe để xem lộ trình.</p>`)}
-        ${sec('💰 Thu nhập', `<p>Báo cáo thu nhập liệt kê nguồn thu theo loại và <b>theo từng cơ sở</b>, chi phí xây dựng và bảo trì. Lọc theo Hôm nay, Hôm qua hoặc Tất cả (30 ngày gần nhất).</p>`)}
-        ${sec('🏛️ Thị trưởng và bầu cử', `<p>Mỗi nhiệm kỳ ${C.termDays} ngày có một cuộc bầu cử. Tỉ lệ ủng hộ xấp xỉ độ hài lòng (±6%). Cần ít nhất 50% để tái đắc cử và nhận trợ cấp. Độ hài lòng phụ thuộc vào thuế, điện, việc làm, cứu hỏa, công viên, cửa hàng gần nhà, ô nhiễm, kẹt xe và hỏa hoạn.</p><p>Thị trưởng có <b>tiền cá nhân</b> riêng: có thể mở tối đa 3 quán cà phê (lãi vào túi riêng) hoặc quyên góp cho thành phố để lấy lòng dân.</p>`)}
-        ${sec('🌙 Ngày và đêm', `<p>1 giờ trong game bằng 10 giây ở tốc độ 1x. Ban đêm đèn đường, đèn xe và cửa sổ sáng lên, ít xe chạy hơn.</p>`)}
-        ${sec('⌨️ Phím tắt', `<p>1–8: công cụ · Space: dừng/chạy · Ctrl+Z / Ctrl+Y: hoàn tác/làm lại · G: lưới · H: trợ giúp · Esc: hủy</p>`)}
-        <div class="btnrow"><button class="btn ghost" data-a="tut">Xem lại hướng dẫn</button><button class="btn" data-a="ok">Đã hiểu</button></div>`, (c) => {
-        c.querySelector('[data-a=ok]').onclick = () => this.closeModal();
-        c.querySelector('[data-a=tut]').onclick = () => { this.closeModal(); this.tutorial(scene); };
-      });
-    },
-
-    // ---------- first-run tutorial ----------
-    tutorial(s) {
-      const steps = [
-        { t: 'Chào Thị trưởng!', b: 'Bạn vừa nhậm chức ở một vùng đất trống. Hãy xây thành phố và giữ dân hài lòng để tái đắc cử sau mỗi nhiệm kỳ 6 ngày.' },
-        { sel: '[data-tool=road]', t: 'Làm đường', b: 'Chọn Đường rồi kéo trên bản đồ. Nhớ nối với đường cao tốc ở mép trái, đó là lối ra ngoại thành để xuất nhập hàng.' },
-        { sel: '[data-tool=house]', t: 'Xây nhà ở', b: 'Đặt nhà sát đường. Dân chỉ dọn đến khi nhà có điện và thanh nhu cầu Nhà ở cao.' },
-        { sel: '[data-tool=grp-svc]', t: 'Điện và dịch vụ', b: 'Trong Dịch vụ có Nhà máy điện (theo dõi MW ở thanh trên), Trạm cứu hỏa và Công viên.' },
-        { sel: '[data-tool=grp-ind]', t: 'Chuỗi cung ứng', b: 'Mỏ sắt và Mỏ đá (đặt trên đốm quặng) → Nhà máy → Cửa hàng. Bán cho cửa hàng trong thành phố được trả thêm 20%.' },
-        { sel: '#demand', t: 'Nhu cầu', b: 'Ba thanh này cho biết dân đang cần thêm Nhà ở, Cửa hàng hay Công nghiệp.' },
-        { sel: '#b-mayor', t: 'Văn phòng Thị trưởng', b: 'Chỉnh thuế, xem điều gì làm dân vui/buồn, đếm ngược đến bầu cử, và mở doanh nghiệp riêng.' },
-        { sel: '#speed', t: 'Thời gian', b: 'Dừng hoặc tua nhanh 2x/4x. Xe chạy theo giờ cao điểm, và ban đêm đèn đường sẽ sáng.' },
-        { sel: '#b-help', t: 'Cần trợ giúp?', b: 'Bấm "?" bất cứ lúc nào để xem giải thích chi tiết các cơ chế. Chúc may mắn!' },
-      ];
-      let i = 0;
-      const box = $('#tut');
-      const finish = () => { box.hidden = true; $$('.tut-hl').forEach((e) => e.classList.remove('tut-hl')); localStorage.setItem('byc_tutorial_done', '1'); };
-      const show = () => {
-        $$('.tut-hl').forEach((e) => e.classList.remove('tut-hl'));
-        const st = steps[i];
-        if (st.sel && $(st.sel)) $(st.sel).classList.add('tut-hl');
-        box.hidden = false;
-        box.innerHTML = `<div class="step">${i + 1}/${steps.length}</div><h3>${esc(st.t)}</h3><p>${esc(st.b)}</p>
-          <div class="btnrow"><button class="btn ghost" data-a="skip">Bỏ qua</button><button class="btn" data-a="next">${i === steps.length - 1 ? 'Bắt đầu chơi' : 'Tiếp →'}</button></div>`;
-        box.querySelector('[data-a=skip]').onclick = finish;
-        box.querySelector('[data-a=next]').onclick = () => { BYC.sfx.page(); i++; if (i >= steps.length) finish(); else show(); };
-      };
-      show();
-    },
+  // ---------- Chữ VICTORY / LOSE kèm giọng đọc ----------
+  let endSkip = null; $('endw').onclick = () => { if (endSkip) endSkip(); };
+  U.verdict = (win, sub) => new Promise((ok) => {
+    const e = $('endw'), word = win ? 'VICTORY' : 'LOSE'; e.className = win ? 'win' : 'lose'; e.children[2].textContent = sub || ''; e.children[3].setAttribute('aria-label', word); e.children[3].innerHTML = [...word].map((c, i) => `<span style="--i:${i}">${c}</span>`).join('');
+    e.children[1].innerHTML = Array.from({ length: win ? 34 : 26 }, (_, i) => `<i style="left:${(Math.random() * 100).toFixed(1)}%;--d:${Math.random().toFixed(2)};--c:${['#ffc21f', '#e0244a', '#2f8fe8', '#fff'][i % 4]};--r:${(Math.random() * 360) | 0}deg"></i>`).join('');
+    body.classList.add('endv'); e.hidden = false; const say = setTimeout(() => { MU.duck(win ? 1.3 : 1.9); HV.sfx.voice(win ? 'victory' : 'lose'); if (win) { sfx('boom'); St.rig.shake = 0.1; } }, win ? 230 : 750);
+    const end = later(win ? 2900 : 3500, () => { clearTimeout(say); endSkip = null; e.hidden = true; body.classList.remove('endv'); ok(); }); endSkip = end;
   });
+
+  U.result = async (G, again) => {
+    const R = G.res, win = G.mode === 'duo' ? R.win >= 0 : R.win === G.me, lose = G.mode === 'ai' && R.win === (G.me ^ 1), T = G.mode === 'duo' ? (R.win < 0 ? 'Hòa cờ' : R.win ? 'Phe tối thắng' : 'Phe sáng thắng') : win ? 'Chiến thắng' : lose ? 'Vua đã ngã' : 'Hòa cờ';
+    const why = { mate: 'Chiếu hết.', stalemate: 'Hết nước đi nhưng Vua không bị chiếu.', material: 'Hai bên không đủ quân để chiếu hết.', fifty: '50 nước không ăn quân, không đi Tốt.', repeat: 'Thế cờ lặp lại 3 lần.', resign: 'Đầu hàng.' }[R.st]; clearTimeout(calmT); MU.go(win ? 'win' : lose ? 'lose' : 'home', win || lose ? 0.5 : 1.2); if (!again && (!MU.on || !(win || lose))) sfx(win ? 'win' : lose ? 'lose' : 'step');
+    if (!again && (win || lose)) { const id = G.log; body.classList.remove('cine'); await U.verdict(win, G.mode === 'duo' ? T : ''); if (where !== 'game' || !G.over || G.log !== id) return; }
+    open(T, `<p>${why} ${Math.ceil(G.log.length / 2)} nước đi.</p>${G.mode === 'ai' && R.total ? `<div class="tot">${R.rows.map(([a, b]) => `<div><span>${a}</span><b>+${b}</b></div>`).join('')}<div class="sum"><span>Nhận được</span><span class="pay">${coin}${R.total}</span></div></div>` : lose ? '<p>Lần này chưa có xu. Thử cấp dễ hơn hoặc dùng Gợi ý khi Vua gặp nguy nhé.</p>' : ''}<button class="hot go" id="r-new">Ván mới</button><div class="two">${G.fin ? '<button id="r-re">Xem lại chiêu cuối</button>' : ''}<button id="r-board">Xem bàn cờ</button><button id="r-shop">Cửa hàng</button><button id="r-home">Trang chủ</button></div>`, { clear: St.W >= 820 && St.W > St.H, lock: true });
+    body.classList.remove('cine'); coins(!!R.total && !again); if (R.total && !again) setTimeout(() => sfx('coin'), 700);
+    const calm = () => { A.afterFinale(); A.sync(G.C); St.shotEnd(); G.refresh(); }; on('#r-new', () => G.start({ mode: G.mode, level: G.level, me: G.me })); on('#r-re', () => { shut(true); G.replay(); }); on('#r-board', () => { shut(true); calm(); }); on('#r-shop', () => { calm(); shop(() => { back(); U.result(G, true); }); }); on('#r-home', home);
+  };
+
+  // ---------- Khởi động ----------
+  S.onChange = (remote) => { coins(); if (remote && where === 'home') home(); };
+  St.onSlow = () => { S.set.lite = true; S.saveSet(); apply(); U.toast('Đã bật đồ họa nhẹ cho mượt. Đổi lại trong menu.'); };
+  const prog = (k, t) => new Promise((r) => { $('load-b').style.width = k + '%'; if (t) $('load-t').textContent = t; setTimeout(r, 16); });
+  async function boot() {
+    try { St.init($('stage')); } catch (e) { $('load-t').textContent = 'Máy này chưa bật được đồ họa 3D (WebGL). Bạn thử trình duyệt khác nhé.'; return; }
+    G.input(St.R.domElement); try { await Promise.race([Promise.all([document.fonts.load('700 40px "Be Vietnam Pro"', 'abc'), document.fonts.load('40px Dela', 'Hộ')]), new Promise((r) => setTimeout(r, 1500))]); } catch (e) { /* dùng phông dự phòng */ }
+    const st = style(); let n = 0; for (const t of ['l', 'd']) for (const k of HV.KINDS.slice(1)) { await prog(8 + n * 6, 'Đang triệu tập ' + HV.ROLE[k].vn + '…'); new HV.Hero(st, t, k); n++; } await prog(84, 'Đang dựng bàn cờ…'); St.setBoard(board()); await prog(100); $('home').hidden = false; home(); apply(); MU.preload(); HV.sfx.voiceReady(); body.classList.remove('loading'); $('load').style.opacity = 0; setTimeout(() => $('load').remove(), 420); S.cloud();
+  }
+  boot();
 })();

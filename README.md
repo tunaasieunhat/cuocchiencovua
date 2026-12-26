@@ -1,32 +1,34 @@
-# Build Your City
+# Cuộc chiến cờ vua
 
-Game xây dựng thành phố 2D pixel art, góc nhìn từ trên xuống. Viết bằng Phaser 3, chạy được trên máy tính và điện thoại.
+Cờ vua 3D (three.js) với quân cờ là nhân vật anime. Luật giữ nguyên, nhiệm vụ là bảo vệ quân Vua.
 
-**Chơi:** mở `index.html` trong trình duyệt, không cần cài đặt hay build. Muốn chạy qua web server thì dùng `npx serve .`.
+Mở `index.html` bằng trình duyệt là chơi được, không cần cài đặt hay mạng.
 
-**Game thứ hai trong repo:** [Cuộc chiến cờ vua](co-vua/README.md), cờ vua 3D với quân cờ là nhân vật anime. Mở `co-vua/index.html` để chơi.
+Trong repo còn game thứ hai: [Build Your City](thanh-pho/README.md), xây thành phố 2D, mở `thanh-pho/index.html`.
 
-## Tính năng
-- **Bản đồ** 64×64: bật/tắt lưới, kéo để di chuyển, cuộn chuột hoặc chụm 2 ngón để zoom.
-- **Công cụ:** Đường, Nhà ở, Cửa hàng, Công nghiệp (Nhà máy, Mỏ sắt, Mỏ đá), Dịch vụ (Nhà máy điện, Điện mặt trời, Trạm cứu hỏa, Công viên), Giao thông (Vòng xuyến, Đèn giao thông), Phá dỡ, Hoàn tác/Làm lại.
-- **Thanh trên:** giờ trong game, tiền, số công trình, dân số, điện (MW), độ hài lòng, tốc độ (dừng/1x/2x/4x), Mới/Lưu/Tải (localStorage, có tự lưu).
-- **Nhu cầu** Nhà ở/Cửa hàng/Công nghiệp hiển thị dạng thanh %.
-- **Giao thông:** xe tìm đường bằng A*, chạy bên phải, có giờ cao điểm. Đèn giao thông theo chu kỳ, vòng xuyến có quy tắc nhường đường, nhật ký kẹt xe. Chạm vào xe để xem lộ trình.
-- **Chuỗi cung ứng:** mỏ sắt và mỏ đá (đặt trên đốm quặng) → nhà máy → cửa hàng. Bán cho cửa hàng trong thành phố được thêm 20% so với xuất khẩu. Cửa hàng thiếu hàng sẽ nhập từ ngoại thành.
-- **Điện và cháy:** điện tính theo MW. Hỏa hoạn có đồng hồ đếm ngược, xe cứu hỏa chạy theo đường bộ đến dập lửa.
-- **Báo cáo thu nhập:** theo nguồn, theo từng cơ sở, chi phí xây dựng và bảo trì. Lọc theo Hôm nay, Hôm qua hoặc Tất cả.
-- **Thị trưởng:** chỉnh thuế, xem độ hài lòng và các yếu tố ảnh hưởng, bầu cử mỗi 6 ngày. Có tiền cá nhân để mở quán cà phê riêng hoặc quyên góp cho thành phố.
-- **Ngày và đêm:** ban đêm có đèn đường, đèn xe và cửa sổ sáng.
-- **Khác:** hướng dẫn lần đầu, nút "?" giải thích cơ chế, âm thanh nhẹ (có nút tắt).
+## Có gì
 
-## Cấu trúc
-| File | Nội dung |
-|---|---|
-| `src/textures.js` | Pixel art tạo bằng code (không dùng file ảnh) |
-| `src/data.js` | Thông số công trình, công cụ, tên |
-| `src/main.js` | Scene chính: bản đồ, thao tác, hoàn tác, lưu/tải, ngày đêm |
-| `src/traffic.js` | Xe, A*, làn đường, đèn, vòng xuyến, kẹt xe |
-| `src/sim.js` | Kinh tế, cung ứng, điện, cháy, nhu cầu, hài lòng, bầu cử |
-| `src/ui.js` | Giao diện DOM, bảng, hướng dẫn, trợ giúp |
-| `src/audio.js` | Âm thanh tạo bằng Web Audio |
-| `lib/phaser.min.js` | Phaser 3.90 (MIT) |
+- Đấu với máy 4 cấp, hoặc 2 người chung máy. Đủ luật: nhập thành, bắt tốt qua đường, phong cấp, các kiểu hòa.
+- Mỗi nhân vật có chiêu ăn quân riêng, đếm liên hoàn khi ăn liên tiếp, linh hồn quân bị ăn bay về khay.
+- Vào trận có màn VS và quân đáp xuống bàn. Chiếu hết có hoạt cảnh kết liễu Vua. Đều bỏ qua được.
+- Kết ván hiện chữ VICTORY hoặc LOSE kèm giọng đọc.
+- Nhạc nền đổi theo tình huống: trang chủ, trong trận, Vua bị chiếu, kết liễu, thắng, thua. Tắt riêng được.
+- Thắng máy nhận xu để mở 5 bộ nhân vật và 6 bàn cờ. Chơi 2 người không có xu.
+- Tự lưu xu, đồ đã mở và ván đang chơi dở.
+
+## Mã nguồn
+
+| File | Việc |
+| --- | --- |
+| `src/engine.js`, `src/ai.js` | Luật cờ và máy chơi (chạy trong Web Worker) |
+| `src/data.js` | Nhân vật, bộ quân, bàn cờ, giá, cấp độ, mức thưởng |
+| `src/sculpt.js`, `faces.js`, `heroes.js`, `world.js` | Dựng nhân vật, khuôn mặt, bàn cờ và cảnh |
+| `src/stage.js`, `actors.js` | Máy quay, hiệu ứng, chiêu ăn quân, hoạt cảnh kết liễu |
+| `src/game.js`, `store.js`, `ui.js`, `audio.js` | Luồng ván đấu, lưu trữ, giao diện, âm thanh |
+| `src/music.js`, `music/` | Nhạc nền: file, vòng lặp và độ to từng bài |
+
+Muốn đổi giá hoặc mức thưởng thì sửa `src/data.js`.
+
+Thư viện: three.js (MIT). Phông chữ: Dela Gothic One, Be Vietnam Pro (OFL). Giấy phép nằm trong `lib/` và `fonts/`.
+
+Nhạc do chủ dự án cung cấp: The Royal Gambit, Before the Next Move, Seconds Before the Crown, Weight of Victory, Ascending the Ivory Gate, The Long Walk Back. Giọng đọc tạo bằng Kokoro-82M (Apache 2.0).
