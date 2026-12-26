@@ -36,10 +36,12 @@ HV.BOARDS = [
   { id: 'cosmos', name: 'Dải Ngân Hà', price: 800, note: 'Lơ lửng giữa các hành tinh', a: '#d9e6ff', b: '#4a5fae', frame: '#1a2350', edge: '#8fb4ff', ink: '#d6e4ff', sky: ['#050818', '#141c4a', '#3a4c9a'], under: '#0a0f2c', floor: '#28346c', floor2: '#202a5a', sun: '#f0f4ff', sunI: 1.95, hemi: ['#cfdcff', '#5a4a9a', 1.15], mote: 'spark', moteC: ['#ffffff', '#a9d0ff', '#ffd9f0'], hl: '#ffd12e', night: 1 },
 ];
 HV.LEVELS = [
-  { id: 'novice', name: 'Tập sự', note: 'Hay đi nhầm, hợp người mới', coins: 40, ai: { depth: 1, naive: 1, noise: 130, blunder: 0.2, time: 400 } },
-  { id: 'easy', name: 'Dễ', note: 'Biết ăn quân, tính ngắn', coins: 80, ai: { depth: 2, noise: 60, time: 900 } },
-  { id: 'mid', name: 'Vừa', note: 'Ít sai, biết phối hợp', coins: 150, ai: { depth: 3, noise: 14, time: 1500 } },
-  { id: 'hard', name: 'Khó', note: 'Tính sâu, không nương tay', coins: 280, ai: { time: 1600 } },
+  { id: 'novice', name: 'Tập sự', note: 'Hay đi nhầm, hợp người mới', coins: 2, ai: { depth: 1, naive: 1, noise: 130, blunder: 0.2, time: 400 } },
+  { id: 'easy', name: 'Dễ', note: 'Biết ăn quân, tính ngắn', coins: 4, ai: { depth: 2, noise: 60, time: 900 } },
+  { id: 'mid', name: 'Vừa', note: 'Ít sai, biết phối hợp', coins: 6, ai: { depth: 3, noise: 14, time: 1500 } },
+  { id: 'hard', name: 'Khó', note: 'Tính sâu, không nương tay', coins: 8, ai: { time: 1600 } },
 ];
-HV.BONUS = { calm: 30, queen: 20, fast: 30, draw: 15 };
+HV.ONLINE = { win: 8, draw: 2, min: 10 };          // xu khi đấu online, chỉ tính ván đã đi từ 10 nước trở lên (cộng cả hai bên)
+HV.EMOTES = [['happy', 'Xin chào!'], ['angry', 'Xem chiêu đây!'], ['scare', 'Ối, nguy rồi!'], ['happy', 'Hay quá!'], ['hurt', 'Đau quá đi…'], ['normal', 'Nhanh lên nào!']];
+HV.DRAW = 1;                                             // xu khi hòa AI (thắng AI: xem coins ở từng cấp)
 HV.byId = (l, id) => l.find((x) => x.id === id) || l[0];

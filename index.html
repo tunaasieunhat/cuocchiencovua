@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#2f8fe8">
 <title>Cuộc chiến cờ vua</title>
-<meta name="claude:search" content="Game cờ vua 3D với quân cờ là nhân vật anime chibi. Người chơi giữ nguyên luật cờ vua, bảo vệ quân Vua, đấu với máy 4 cấp độ hoặc 2 người chung máy, thắng nhận xu để mở bàn cờ và bộ nhân vật mới. Có chiêu ăn quân và hoạt cảnh kết liễu Vua. An anime 3D chess game, like Battle Chess.">
-<meta name="description" content="Cờ vua 3D với quân cờ là nhân vật anime. Đấu với máy hoặc 2 người, bảo vệ quân Vua.">
+<meta name="claude:search" content="Game cờ vua 3D với quân cờ là nhân vật anime chibi. Người chơi giữ nguyên luật cờ vua, bảo vệ quân Vua, đấu với AI 4 cấp độ, đấu online với bạn bè hoặc 2 người chung máy, thắng nhận xu để mở bàn cờ và bộ nhân vật mới. Có chiêu ăn quân và hoạt cảnh kết liễu Vua. An anime 3D chess game, like Battle Chess.">
+<meta name="description" content="Cờ vua 3D với quân cờ là nhân vật anime. Đấu với AI, đấu online với bạn bè hoặc 2 người chung máy.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%232f8fe8'/%3E%3Cpath d='M12 46l-3-25 13 10 10-17 10 17 13-10-3 25z' fill='%23ffc21f' stroke='%231b1530' stroke-width='4' stroke-linejoin='round'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="css/style.css">
 </head>
@@ -19,9 +19,9 @@
 <main id="home" hidden>
   <div class="title"><h1>Cuộc chiến<br><span>cờ vua</span></h1></div>
   <nav>
-    <button class="big" id="b-play">Đấu với máy</button>
+    <div class="duo"><button class="big" id="b-play">Đấu với AI</button><button class="big net" id="b-net">Đấu online</button></div>
     <button id="b-resume" hidden>Chơi tiếp ván dở</button>
-    <div class="row"><button id="b-duo">2 người</button><button id="b-shop">Cửa hàng</button><button id="b-help">Cách chơi</button></div>
+    <div class="row"><button id="b-duo">Chung máy</button><button id="b-shop">Cửa hàng</button><button id="b-help">Cách chơi</button></div>
   </nav>
 </main>
 
@@ -43,12 +43,16 @@
 </section>
 
 <button class="ic" id="b-music" hidden aria-label="Nhạc nền"><svg><use href="#i-music"/></svg></button>
+<button id="b-name" hidden aria-label="Đổi tên"><b></b><svg><use href="#i-pen"/></svg></button>
 <div id="coins" hidden><svg><use href="#i-coin"/></svg><b>0</b></div>
 
 <!-- Lớp hiệu ứng -->
 <div id="fxl" aria-hidden="true"><div id="lines"></div><div id="bar1"></div><div id="bar2"></div><div id="skill"><span></span><b></b></div><p id="line"></p><div id="flash"></div></div>
 <div id="vs" aria-hidden="true" hidden><div class="l"><img alt=""><b></b></div><div class="d"><img alt=""><b></b></div><strong>VS</strong></div>
 <div id="endw" role="status" hidden><div class="rays"></div><div class="fall"></div><p></p><h2></h2></div>
+<div id="netbar" role="status" hidden></div>
+<div id="ask" role="dialog" aria-label="Xin hòa" hidden><b>Đối thủ xin hòa</b><button class="hot" id="ask-y">Đồng ý</button><button id="ask-n">Không</button></div>
+<div id="emo" hidden></div>
 <div id="banner" aria-live="assertive"></div>
 <div id="toast" role="status"></div>
 <button id="b-skip" hidden>Bỏ qua</button>
@@ -61,6 +65,9 @@
   <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
   <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 5L4 10l5 5M4 10h10a6 6 0 010 12h-3"/></symbol>
   <symbol id="i-hint" viewBox="0 0 24 24"><path d="M9 18h6M10 21.5h4M12 2.5a6.5 6.5 0 00-4 11.6c.8.7 1 1.4 1 2.4h6c0-1 .2-1.7 1-2.400A6.5 6.5 0 0012 2.500z"/></symbol>
+  <symbol id="i-pen" viewBox="0 0 24 24"><path d="M4 20l1.200-4.800L16 4.400l3.600 3.600L8.800 18.800zM13.500 7l3.500 3.500"/></symbol>
+  <symbol id="i-draw" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 10h8M8 14h8"/></symbol>
+  <symbol id="i-emo" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8.500 10v.5M15.500 10v.5M8 14.200c1 1.500 2.400 2.300 4 2.300s3-.8 4-2.300"/></symbol>
   <symbol id="i-view" viewBox="0 0 24 24"><path d="M12 3l8 4.500v9L12 21l-8-4.500v-9zM4 7.500l8 4.5 8-4.500M12 12v9"/></symbol>
   <symbol id="i-log" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4 6h.5M4 12h.5M4 18h.5"/></symbol>
   <symbol id="i-music" viewBox="0 0 24 24"><path d="M9 18V6l11-2.500v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="15.5" r="2.5"/><path class="off" d="M3 3l18 18"/></symbol>
@@ -82,6 +89,7 @@
 <script src="src/stage.js"></script>
 <script src="src/actors.js"></script>
 <script src="src/game.js"></script>
+<script src="src/net.js"></script>
 <script src="src/ui.js"></script>
 </body>
 </html>

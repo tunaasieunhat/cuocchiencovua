@@ -37,7 +37,7 @@
   const bm = {}; const badgeMat = (kind, team) => bm[kind + team] || (bm[kind + team] = new T.SpriteMaterial({ map: (() => { const t = new T.CanvasTexture(A.glyph(kind, team === 'l' ? '#ffffff' : '#1b1530', team === 'l' ? '#1b1530' : '#ffffff')); t.colorSpace = T.SRGBColorSpace; return t; })() }));
 
   // ---------- Tạo quân ----------
-  function make(team, kind) { const h = new HV.Hero(A.style, team, kind); h.badge = new T.Sprite(badgeMat(kind, team)); h.badge.renderOrder = 2; h.root.add(h.badge); if (St.lite) h.ink(false); group.add(h.root); return h; }
+  function make(team, kind) { const h = new HV.Hero((A.skin && A.skin[team]) || A.style, team, kind); h.badge = new T.Sprite(badgeMat(kind, team)); h.badge.renderOrder = 2; h.root.add(h.badge); if (St.lite) h.ink(false); group.add(h.root); return h; }
   A.place = (sq, team, kind) => { const h = make(team, kind); h.root.position.copy(pos(sq)); h.sq = sq; A.map.set(sq, h); return h; };
   A.clear = () => { A.map.forEach((h) => group.remove(h.root)); A.map.clear(); (A.extra || []).forEach((h) => group.remove(h.root)); A.extra = []; };
   A.sync = (chess) => { if (!ready) { St.scene.add(group); ready = true; } A.clear(); for (let s = 0; s < 120; s++) { if (s & 0x88) continue; const p = chess.at(s); if (p) A.place(s, p & 8 ? 'd' : 'l', HV.KINDS[p & 7]); } St.wake(); };
