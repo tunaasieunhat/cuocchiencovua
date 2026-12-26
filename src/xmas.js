@@ -92,7 +92,7 @@
       const cv = new T.CatmullRomCurve3(pts); let last = 0; return tw(d, (k, t) => { const p = cv.getPoint(k), g = cv.getTangent(Math.min(k, 0.999)), q = cv.getTangent(Math.min(1, k + 0.06)), yaw = Math.atan2(g.x, g.z); let turn = Math.atan2(q.x, q.z) - yaw; if (turn > Math.PI) turn -= 6.283; if (turn < -Math.PI) turn += 6.283; root.position.copy(p); root.rotation.set(-Math.asin(St.clamp(g.y, -1, 1)) * 0.6, yaw, St.clamp(-turn * 1.6, -0.5, 0.5)); const w = St.time * 15; if (san.legF) { san.legF.rotation.x = Math.sin(w) * 0.75; san.legB.rotation.x = -Math.sin(w) * 0.75; } root.position.y += Math.sin(w) * 0.06; if (end) end(k, p, t); if (St.time - last > 0.03 && !St.skip && t < 0.94) { last = St.time; dust(V(p.x - g.x * 1.2, p.y + 0.8, p.z - g.z * 1.2), 3, 0.9); } }, ease);
     };
     // 1. Từ trời đêm lượn xuống bàn cờ
-    const fov = 38, D = Math.max(8.6, St.need(4.5, 5.5, fov)), hov = P(-1.75, 0.95, 0.1), mid = P(-0.55, 1.5, 0); sfx('bells', 2.6); san.face('happy');
+    const fov = 38, D = Math.max(8.6, St.need(4.5, 5.5, fov)), hov = P(-1.75, 0.95, 0.1), mid = P(-0.55, 1.5, 0); sfx('bells', 2.6); HV.music.cue('santa', 1.8); san.face('happy');
     St.cut(ar(P(1.2, 1.5, D + 1)), ar(P(-3, 6, -14)), fov, 0); const cp0 = P(1.2, 1.5, D + 1), cp1 = P(-0.4, 2.7, D);
     await ride([P(-8, 9.5, -27), P(5.5, 7.6, -17), P(5.4, 5.0, -8), P(3.2, 2.9, -3.4), P(0.7, 1.5, -1.5), hov], 3.0, (t) => 1 - Math.pow(1 - t, 1.9), (k, p, t) => { const f = St.clamp((t - 0.55) / 0.45, 0, 1), q = f * f * (3 - 2 * f); St.shot.l.set(p.x + (mid.x - p.x) * q, p.y + 0.9 + (mid.y - p.y - 0.9) * q, p.z + (mid.z - p.z) * q); St.shot.p.lerpVectors(cp0, cp1, q); }); if (dead()) return;
     // 2. Chào, thả hộp quà xuống giữa bàn
@@ -100,7 +100,7 @@
     if (!St.skip) { sfx('hoho'); if (HV.ui.shout) HV.ui.shout('HO HO HO!', St.W < St.H ? P(-0.5, 3.75, 0) : P(1.35, 2.9, 0)); } await wait(0.5); if (dead()) return;
     gift.updateWorldMatrix(true, false); const gp = gift.getWorldPosition(V(0, 0, 0)), g0 = gift.getWorldScale(V(0, 0, 0)).x; gift.removeFromParent(); add(gift); gift.rotation.set(0, az + 0.3, 0); if (!St.skip) sfx('whoosh');
     await tw(0.55, (k, t) => { gift.position.lerpVectors(gp, V(0, 0, 0), t); gift.position.y = gp.y * (1 - t) + Math.sin(t * Math.PI) * 1.5; pops(gift, g0 + (GS - g0) * t); gift.rotation.y = az + 0.3 + (1 - t) * 5; }, E.lin); if (dead()) return;
-    if (!St.skip) { sfx('boom'); r.shake = 0.14; FX.puff(V(0, 0, 0), 22, WHITE, 3.2); FX.ring(V(0, 0, 0), WHITE, 2.6, 0.5); X.pop(V(0, 0.2, 0), 18, { v: 2.6 }); }
+    if (!St.skip) { sfx('boom'); HV.music.cue('santa', 5.81); r.shake = 0.14; FX.puff(V(0, 0, 0), 22, WHITE, 3.2); FX.ring(V(0, 0, 0), WHITE, 2.6, 0.5); X.pop(V(0, 0.2, 0), 18, { v: 2.6 }); }
     await tw(0.24, (k) => { const q = Math.sin(k * Math.PI) * 0.2; gift.scale.set(GS * (1 + q), GS * (1 - q), GS * (1 + q)); }, E.out); await wait(0.2); hop = false; if (dead()) return;
     // 3. Bay đi, hộp quà rung lên
     if (!St.skip) { sfx('bells', 1.8); sfx('whoosh'); } san.armG.rotation.x = 0; const o0 = root.position.clone(), away = ride([o0, P(-0.6, 2.4, 1.4), P(2.6, 4.2, -0.8), P(5.5, 7.5, -9), P(2, 12, -26)], 2.1, (t) => t * t * 0.55 + t * 0.45).then(() => drop(root)); const gd = St.need(3.0, 3.0, fov);
@@ -108,7 +108,7 @@
     for (let i = 0; i < 3; i++) { if (!St.skip) sfx('step'); await tw(0.26 - i * 0.03, (k, t) => { gift.rotation.z = Math.sin(t * 12.57) * (0.05 + i * 0.035); gift.position.y = Math.sin(t * Math.PI) * (0.06 + i * 0.07); gift.lid.position.y = 0.74 + Math.sin(t * Math.PI) * 0.05 * i; }, E.lin); await wait(0.07); if (dead()) return; }
     if (!St.skip) sfx('charge2'); await tw(0.34, (k) => { const q = 1 + k * 0.2; gift.scale.set(GS * q * (1 + k * 0.1), GS * (q - k * 0.38), GS * q * (1 + k * 0.1)); gift.rotation.z = Math.sin(k * 60) * 0.03; }, E.in); if (dead()) return;
     // 4. Nổ tung, quân cờ bay ra xếp vào ô
-    gift.scale.setScalar(GS * 1.1); const O = V(0, 0, 0); if (!St.skip) { burst(gift, GS * 1.1, O); X.pop(V(0, 1, 0), 70, { v: 6, s: 1.5, life: 1.5 }); sfx('boom'); sfx('pop'); sfx('jingle'); r.shake = 0.3; HV.ui.cine.flash(); } else drop(gift);
+    gift.scale.setScalar(GS * 1.1); const O = V(0, 0, 0); if (!St.skip) { burst(gift, GS * 1.1, O); X.pop(V(0, 1, 0), 70, { v: 6, s: 1.5, life: 1.5 }); sfx('boom'); sfx('pop'); sfx('jingle'); HV.music.cue('santa', 8.31); r.shake = 0.3; HV.ui.cine.flash(); } else drop(gift);
     St.shotEnd(); r.zoom = r.gzoom = 1; const cam = tw(2.1, (k) => { r.az = r.gaz = az - (1 - k) * 0.75; r.el = r.gel = el + (0.5 - el) * (1 - k); r.zoom = r.gzoom = 1 - 0.36 * (1 - k); r.snap = r.dirty = true; }, E.io); let beat = -1;
     const fly = L.map(async (h) => {
       const p = A.pos(h.sq), king = h.kind === 'king', f = h.root.rotation.y, t0 = king ? 1.05 : (h.kind === 'pawn' ? 0 : 0.35) + Math.random() * 0.5, d = king ? 0.8 : 0.62 + Math.random() * 0.22, H = king ? 4.2 : 2.2 + Math.random() * 1.4, sp = (Math.random() < 0.5 ? -1 : 1) * (king ? 2 : 1); await wait(t0); if (!alive()) return; h.root.visible = true; h.face(king ? 'angry' : 'happy');

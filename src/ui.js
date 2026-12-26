@@ -31,7 +31,7 @@
 
   // ---------- Trang chủ ----------
   const TEAM = [['l', 'king', 0, 0.35, 0], ['l', 'queen', -0.82, 0.12, 0.12], ['l', 'rook', 0.82, 0.12, -0.12], ['l', 'bishop', -1.22, -0.8, 0.12], ['l', 'knight', 1.2, -0.8, -0.3], ['l', 'pawn', -0.42, 1.12, 0.1], ['d', 'pawn', 0.45, 1.12, -0.1]];
-  function home() { G.quit(); where = 'home'; A.skin = null; netBar(''); $('ask').hidden = $('emo').hidden = true; clearTimeout(calmT); MU.go('home', 1); $('b-music').hidden = false; U.intro.stop(); if (endSkip) endSkip(); shut(true); A.afterFinale(); A.marks({}); $('hud').hidden = true; $('home').hidden = false; $('coins').hidden = false; body.classList.remove('cine'); A.style = style(); St.setBoard(board()); A.troupe(TEAM.map(([team, kind, x, z, r]) => ({ team, kind, x, z, r }))); myName(); const g = S.game(); $('b-resume').hidden = !g || !g.moves || !g.moves.length; coins(); P = pose(); St.light(0, 1); St.skip = false; St.speed = 1; }
+  function home() { G.quit(); where = 'home'; A.skin = null; netBar(''); $('ask').hidden = $('emo').hidden = true; clearTimeout(calmT); MU.theme = board().music || ''; MU.go('home', 1); $('b-music').hidden = false; U.intro.stop(); if (endSkip) endSkip(); shut(true); A.afterFinale(); A.marks({}); $('hud').hidden = true; $('home').hidden = false; $('coins').hidden = false; body.classList.remove('cine'); A.style = style(); St.setBoard(board()); A.troupe(TEAM.map(([team, kind, x, z, r]) => ({ team, kind, x, z, r }))); myName(); const g = S.game(); $('b-resume').hidden = !g || !g.moves || !g.moves.length; coins(); P = pose(); St.light(0, 1); St.skip = false; St.speed = 1; }
   U.home = home;
   U.enter = () => { where = 'game'; $('b-music').hidden = $('b-name').hidden = true; P = null; shut(true); $('home').hidden = true; $('hud').hidden = false; $('coins').hidden = false; body.classList.remove('cine'); tools(); U.hud(G); inset(); };
 
@@ -39,7 +39,7 @@
   let calmT, dangerAt = 0;
   function danger() { clearTimeout(calmT); if (MU.now !== 'danger') dangerAt = performance.now(); MU.go('danger', 0.12); }
   function mood() {                                       // Vua hết nguy thì nhạc căng còn giữ tối thiểu 6 giây cho đỡ giật cục
-    if (where !== 'game' || G.over) return; if (G.C.inCheck() && (G.mode === 'duo' || G.C.side === G.me)) { if (!G.busy) danger(); return; } clearTimeout(calmT);
+    if (where !== 'game' || G.over || (G.busy && MU.now === 'santa')) return; MU.theme = St.board.music || ''; if (G.C.inCheck() && (G.mode === 'duo' || G.C.side === G.me)) { if (!G.busy) danger(); return; } clearTimeout(calmT);
     const left = MU.now === 'danger' ? 6000 - (performance.now() - dangerAt) : 0; if (left > 0) calmT = setTimeout(() => { if (where === 'game' && !G.over) MU.go('battle', 1.6); }, left); else MU.go('battle', 1);
   }
 
@@ -109,7 +109,7 @@
   const later = (ms, f) => { let done = false; const g = () => { if (!done) { done = true; f(); } }; setTimeout(g, ms); return g; };
   U.intro = {
     start: (G) => {
-      const v = $('vs'), foe = G.mode === 'duo' ? 1 : G.me ^ 1, nm = (s) => (G.mode === 'duo' ? (s ? 'Phe tối' : 'Phe sáng') : s === foe ? (G.mode === 'net' ? G.foe.name : 'AI · ' + HV.byId(HV.LEVELS, G.level).name) : HV.net.name()); body.classList.add('cine'); $('b-skip').hidden = false;
+      if (St.board.id === 'xmas') MU.go('santa', 0.15); const v = $('vs'), foe = G.mode === 'duo' ? 1 : G.me ^ 1, nm = (s) => (G.mode === 'duo' ? (s ? 'Phe tối' : 'Phe sáng') : s === foe ? (G.mode === 'net' ? G.foe.name : 'AI · ' + HV.byId(HV.LEVELS, G.level).name) : HV.net.name()); body.classList.add('cine'); $('b-skip').hidden = false;
       [0, 1].forEach((s) => { const el = v.children[s]; el.children[0].src = St.portrait(skin(s ? 'd' : 'l'), s ? 'd' : 'l', 'king', 'angry', 640); el.children[1].textContent = nm(s); }); v.className = foe ? '' : 'flip'; v.hidden = false; sfx('whoosh'); setTimeout(() => { if (!v.hidden && !St.skip) { sfx('boom'); sfx('slash'); } }, 430);
     },
     open: () => { const v = $('vs'); v.classList.add('out'); sfx('whoosh'); setTimeout(() => { v.hidden = true; }, 420); },

@@ -38,4 +38,4 @@ Muốn đổi giá hoặc mức thưởng thì sửa `src/data.js`.
 
 Thư viện: three.js (MIT), PeerJS (MIT). Phông chữ: Dela Gothic One, Be Vietnam Pro (OFL). Giấy phép nằm trong `lib/` và `fonts/`.
 
-Nhạc do chủ dự án cung cấp: The Royal Gambit, Before the Next Move, Seconds Before the Crown, Weight of Victory, Ascending the Ivory Gate, The Long Walk Back. Giọng đọc tạo bằng Kokoro-82M (Apache 2.0).
+Nhạc do chủ dự án cung cấp: The Royal Gambit, Before the Next Move, Seconds Before the Crown, Weight of Victory, Ascending the Ivory Gate, The Long Walk Back. Riêng bàn Làng Giáng Sinh: Pawn's Winter Gambit, Blizzard Gambit, Snow on the Hearth. Giọng đọc tạo bằng Kokoro-82M (Apache 2.0).
