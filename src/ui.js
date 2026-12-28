@@ -168,7 +168,7 @@
     else if (st === 'full') end('Phòng đã đủ người', 'Phòng này đang có trận. Bạn xin chủ phòng mã mới nhé.');
     else if (st === 'old') end('Game có bản mới', 'Hai máy đang dùng hai bản khác nhau. Cả hai tải lại trang rồi vào lại nhé.');
   };
-  U.netWait = (n) => { const p = $('n-w'), t = $('n-tip'); if (!p || !t) return; p.textContent = `Đang tìm đối thủ… ${n}s`; t.textContent = n < 20 ? '' : 'Lúc này chưa có ai đang tìm trận. Bạn cứ để đó chờ tiếp, hoặc rủ bạn bè vào phòng cho nhanh.'; };
+  U.netWait = (n, wall) => { const p = $('n-w'), t = $('n-tip'); if (!p || !t) return; p.textContent = `Đang tìm đối thủ… ${n}s`; t.textContent = wall ? 'Có người đang chờ, nhưng mạng hai bên chưa nối được với nhau. Bạn thử đổi giữa Wi-Fi và 4G xem.' : n < 20 ? '' : 'Lúc này chưa có ai đang tìm trận. Bạn cứ để đó chờ tiếp, hoặc rủ bạn bè vào phòng cho nhanh.'; };
   const invited = () => { const m = /^#phong=([a-z0-9]{5})$/i.exec(location.hash); if (!m) return ''; try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* bỏ qua */ } return HV.net.clean(m[1]); };
   addEventListener('hashchange', () => { const c = invited(); if (c && where === 'home') { HV.net.stop(); online(c); } });
 
