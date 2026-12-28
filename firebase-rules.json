@@ -1,0 +1,27 @@
+{
+  "rules": {
+    "a": {
+      "$id": {
+        ".write": "!data.exists() || data.child('t').val() < now - 30000 || (newData.exists() && newData.child('o').val() === data.child('o').val())",
+        ".validate": "$id.length < 40 && newData.hasChildren(['o', 't'])",
+        "o": { ".validate": "newData.isString() && newData.val().length < 40" },
+        "t": { ".validate": "newData.val() === now || newData.val() === 0" },
+        "$x": { ".validate": false }
+      }
+    },
+    "b": {
+      "$id": {
+        ".read": true,
+        ".write": "!newData.exists()",
+        "$m": {
+          ".write": "!newData.exists() || (!data.exists() && root.child('a').child($id).child('t').val() > now - 30000)",
+          ".validate": "newData.hasChildren(['s', 'm', 't'])",
+          "s": { ".validate": "newData.isString() && newData.val().length < 40" },
+          "m": { ".validate": "newData.isString() && newData.val().length < 8000" },
+          "t": { ".validate": "newData.val() === now" },
+          "$x": { ".validate": false }
+        }
+      }
+    }
+  }
+}
