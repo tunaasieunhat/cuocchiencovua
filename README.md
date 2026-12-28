@@ -34,8 +34,8 @@ Trong repo còn game thứ hai: [Build Your City](thanh-pho/README.md), xây th�
 
 Muốn đổi giá hoặc mức thưởng thì sửa `src/data.js`.
 
-Đấu online chuyển tin qua Firebase Realtime Database của chủ dự án, chỉ dùng HTTPS nên không phụ thuộc hai mạng có nối thẳng được với nhau hay không. Cách cài: tạo Realtime Database trong Firebase, dán nội dung `firebase-rules.json` vào tab Rules, rồi điền địa chỉ của nó vào `HV.FIREBASE` trong `src/data.js`. Địa chỉ này không phải mật khẩu, quyền đọc ghi do luật quyết định. Gói miễn phí cho 100 kết nối cùng lúc.
+Đấu online nối thẳng hai trình duyệt bằng WebRTC. Máy chủ công cộng miễn phí của PeerJS chỉ giúp hai bên tìm thấy nhau, dự án không có máy chủ riêng. Vì vậy khi máy chủ đó ngừng thì không vào phòng được, và hai người chơi có thể thấy địa chỉ IP của nhau. Muốn dùng máy chủ riêng thì đặt `window.HV_PEER = { host, port, path, secure }` trước khi nạp `src/net.js`.
 
-Thư viện: three.js (MIT). Phông chữ: Dela Gothic One, Be Vietnam Pro (OFL). Giấy phép nằm trong `lib/` và `fonts/`.
+Thư viện: three.js (MIT), PeerJS (MIT). Phông chữ: Dela Gothic One, Be Vietnam Pro (OFL). Giấy phép nằm trong `lib/` và `fonts/`.
 
 Nhạc do chủ dự án cung cấp: The Royal Gambit, Before the Next Move, Seconds Before the Crown, Weight of Victory, Ascending the Ivory Gate, The Long Walk Back. Riêng bàn Làng Giáng Sinh: Pawn's Winter Gambit, Blizzard Gambit, Snow on the Hearth. Giọng đọc tạo bằng Kokoro-82M (Apache 2.0).

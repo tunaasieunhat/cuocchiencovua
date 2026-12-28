@@ -47,7 +47,6 @@ HV.LEVELS = [
   { id: 'mid', name: 'Vừa', note: 'Ít sai, biết phối hợp', coins: 60, ai: { depth: 3, noise: 14, time: 1500 } },
   { id: 'hard', name: 'Khó', note: 'Tính sâu, không nương tay', coins: 80, ai: { time: 1600 } },
 ];
-HV.FIREBASE = '';          // địa chỉ Realtime Database cho đấu online, dạng https://….firebasedatabase.app
 HV.ONLINE = { win: 80, draw: 20, min: 10 };          // xu khi đấu online, chỉ tính ván đã đi từ 10 nước trở lên (cộng cả hai bên)
 HV.EMOTES = [['happy', 'Xin chào!'], ['angry', 'Xem chiêu đây!'], ['scare', 'Ối, nguy rồi!'], ['happy', 'Hay quá!'], ['hurt', 'Đau quá đi…'], ['normal', 'Nhanh lên nào!']];
 HV.DRAW = 10;                                            // xu khi hòa AI (thắng AI: xem coins ở từng cấp)
